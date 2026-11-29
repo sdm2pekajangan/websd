@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Avatar Studio SD Mutu - Editor Wajah 3D</title>
+  <title>Avatar Studio SD Mutu - Editor Karakter 3D Custom</title>
   <style>
     * {
       box-sizing: border-box;
@@ -19,7 +19,7 @@
       height: 100vh;
       overflow: hidden;
       display: grid;
-      grid-template-columns: 1fr 390px;
+      grid-template-columns: 1fr 420px;
     }
 
     /* Area Preview 3D (Kiri) */
@@ -29,7 +29,12 @@
       height: 100vh;
       background: radial-gradient(circle at 50% 42%, #38bdf8 0%, #0284c7 45%, #0f172a 100%);
       overflow: hidden;
+      transition: background 0.35s ease;
     }
+    #stage-wrap.bg-hijau { background: radial-gradient(circle at 50% 42%, #4ade80 0%, #15803d 50%, #052e16 100%); }
+    #stage-wrap.bg-senja { background: radial-gradient(circle at 50% 42%, #fb923c 0%, #be185d 52%, #1e1b4b 100%); }
+    #stage-wrap.bg-terang { background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #cbd5e1 60%, #64748b 100%); }
+    #stage-wrap.bg-malam { background: radial-gradient(circle at 50% 42%, #312e81 0%, #1e1b4b 55%, #020617 100%); }
 
     #canvas-box {
       width: 100%;
@@ -50,11 +55,10 @@
       pointer-events: none;
       flex-wrap: wrap;
     }
-
     .top-overlay > * { pointer-events: auto; }
 
     .badge-brand {
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.74);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 8px 14px;
@@ -73,10 +77,17 @@
     }
     .brand-dot.demo { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
 
+    .stage-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
     .cam-pills {
       display: flex;
-      gap: 6px;
-      background: rgba(15, 23, 42, 0.72);
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.74);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 5px;
@@ -87,15 +98,30 @@
       border: none;
       background: transparent;
       color: #cbd5e1;
-      padding: 6px 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { color: #fff; background: rgba(255,255,255,0.12); }
+    .pill-btn.active { background: #2563eb; color: #fff; }
+
+    .snap-btn {
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 7px 12px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       transition: 0.15s;
     }
-    .pill-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
-    .pill-btn.active { background: #2563eb; color: #fff; }
+    .snap-btn:hover { background: #16a34a; border-color: #22c55e; }
 
     .bottom-pose-bar {
       position: absolute;
@@ -103,15 +129,36 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 6px;
-      background: rgba(15, 23, 42, 0.75);
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       padding: 6px;
       border-radius: 14px;
       flex-wrap: wrap;
       justify-content: center;
+      max-width: 94%;
     }
+
+    .bg-dots {
+      position: absolute;
+      left: 14px;
+      bottom: 18px;
+      display: flex;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .bg-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.4);
+      cursor: pointer;
+    }
+    .bg-dot.active { border-color: #fff; transform: scale(1.15); }
 
     /* Panel Editor (Kanan) */
     #editor-panel {
@@ -125,7 +172,7 @@
     }
 
     .panel-head {
-      padding: 14px 16px;
+      padding: 12px 16px;
       border-bottom: 1px solid #e2e8f0;
       background: #f8fafc;
     }
@@ -133,12 +180,12 @@
     .target-row {
       display: flex;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
     .select-char {
       flex: 1;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-radius: 10px;
       border: 1.5px solid #cbd5e1;
       font-size: 13px;
@@ -149,11 +196,32 @@
     }
     .select-char:focus { border-color: #2563eb; }
 
+    .preset-strip {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .preset-chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.14s;
+    }
+    .preset-chip:hover { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 4px;
-      padding: 8px 12px;
+      padding: 8px 10px;
       background: #f1f5f9;
       border-bottom: 1px solid #e2e8f0;
     }
@@ -161,13 +229,15 @@
     .tab-btn {
       border: none;
       background: transparent;
-      padding: 8px 4px;
+      padding: 8px 2px;
       border-radius: 9px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       color: #64748b;
       cursor: pointer;
+      transition: 0.14s;
     }
+    .tab-btn:hover { color: #1e293b; }
     .tab-btn.active {
       background: #ffffff;
       color: #2563eb;
@@ -183,34 +253,81 @@
       gap: 16px;
     }
 
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
     .sec-title {
       font-size: 11.5px;
       font-weight: 800;
       color: #64748b;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      margin-bottom: 8px;
     }
+
+    .mini-reset {
+      border: none;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .mini-reset:hover { background: #cbd5e1; }
 
     .swatch-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 7px;
+      align-items: center;
     }
 
     .swatch {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      border: 3px solid #e2e8f0;
+      border: 2.5px solid #e2e8f0;
       cursor: pointer;
       transition: transform 0.12s;
+      flex-shrink: 0;
     }
     .swatch:hover { transform: scale(1.08); }
     .swatch.active {
       border-color: #2563eb;
       box-shadow: 0 0 0 2px #bfdbfe;
       transform: scale(1.1);
+    }
+
+    .color-picker-wrap {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: conic-gradient(#ef4444, #f59e0b, #22c55e, #06b6d4, #3b82f6, #a855f7, #ec4899, #ef4444);
+      border: 2.5px solid #cbd5e1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+      overflow: hidden;
+    }
+    .color-picker-wrap input[type="color"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
     }
 
     .opt-grid {
@@ -223,16 +340,16 @@
       border: 1.5px solid #e2e8f0;
       background: #f8fafc;
       border-radius: 11px;
-      padding: 9px 6px;
+      padding: 8px 5px;
       text-align: center;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: #334155;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       transition: 0.14s;
     }
     .opt-card:hover { background: #eff6ff; border-color: #93c5fd; }
@@ -242,7 +359,7 @@
       color: #1d4ed8;
     }
     .opt-preview {
-      font-size: 18px;
+      font-size: 17px;
       line-height: 1.1;
     }
 
@@ -259,6 +376,19 @@
       cursor: pointer;
     }
 
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .range-row input[type="range"] { flex: 1; accent-color: #2563eb; }
+
     .json-box {
       background: #0f172a;
       color: #38bdf8;
@@ -268,6 +398,7 @@
       border-radius: 10px;
       word-break: break-all;
       line-height: 1.45;
+      user-select: text;
     }
 
     .panel-foot {
@@ -286,9 +417,9 @@
 
     .btn {
       border: none;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 11px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       transition: 0.15s;
@@ -312,13 +443,14 @@
       min-height: 16px;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       body {
         grid-template-columns: 1fr;
-        grid-template-rows: 46vh 54vh;
+        grid-template-rows: 45vh 55vh;
       }
-      #stage-wrap { height: 46vh; }
-      #editor-panel { height: 54vh; border-left: none; border-top: 1px solid #cbd5e1; }
+      #stage-wrap { height: 45vh; }
+      #editor-panel { height: 55vh; border-left: none; border-top: 1px solid #cbd5e1; }
+      .bg-dots { display: none; }
     }
   </style>
 
@@ -346,10 +478,22 @@
         </div>
       </div>
 
-      <div class="cam-pills">
-        <button class="pill-btn active" data-cam="face">Fokus Wajah</button>
-        <button class="pill-btn" data-cam="full">Seluruh Badan</button>
+      <div class="stage-tools">
+        <div class="cam-pills">
+          <button class="pill-btn active" data-cam="face">Wajah</button>
+          <button class="pill-btn" data-cam="half">Setengah</button>
+          <button class="pill-btn" data-cam="full">Penuh</button>
+        </div>
+        <button class="snap-btn" id="btn-snap" title="Unduh gambar PNG karakter">📸 Foto PNG</button>
       </div>
+    </div>
+
+    <div class="bg-dots" title="Ganti Latar Studio">
+      <button class="bg-dot active" data-bg="" style="background:#0284c7;"></button>
+      <button class="bg-dot" data-bg="bg-hijau" style="background:#16a34a;"></button>
+      <button class="bg-dot" data-bg="bg-senja" style="background:#ea580c;"></button>
+      <button class="bg-dot" data-bg="bg-terang" style="background:#e2e8f0;"></button>
+      <button class="bg-dot" data-bg="bg-malam" style="background:#1e1b4b;"></button>
     </div>
 
     <div class="bottom-pose-bar">
@@ -357,37 +501,49 @@
       <button class="pill-btn" data-pose="wave">Melambai</button>
       <button class="pill-btn" data-pose="cheer">Hore!</button>
       <button class="pill-btn" data-pose="salute">Hormat</button>
+      <button class="pill-btn" data-pose="think">Berpikir</button>
+      <button class="pill-btn" data-pose="walk">Jalan</button>
     </div>
   </div>
 
   <!-- PANEL EDITOR -->
   <aside id="editor-panel">
     <div class="panel-head">
-      <div style="font-size:12px;font-weight:800;color:#64748b;">PILIH WARGA SEKOLAH (LINK SHEET)</div>
+      <div style="font-size:11.5px;font-weight:800;color:#64748b;">PILIH WARGA SEKOLAH (LINK SHEET)</div>
       <div class="target-row">
         <select id="char-select" class="select-char"></select>
+      </div>
+      <div class="preset-strip" id="preset-strip">
+        <button class="preset-chip" data-preset="ceria">✨ Siswa Ceria</button>
+        <button class="preset-chip" data-preset="hijab_mutu">🧕 Hijab Mutu</button>
+        <button class="preset-chip" data-preset="juara">🏆 Sang Juara</button>
+        <button class="preset-chip" data-preset="atlet">⚽ Atlet Sekolah</button>
+        <button class="preset-chip" data-preset="guru_ramah">👨‍🏫 Guru Ramah</button>
       </div>
     </div>
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="wajah">Wajah</button>
-      <button class="tab-btn" data-tab="rambut">Rambut/Hijab</button>
+      <button class="tab-btn" data-tab="rambut">Rambut</button>
+      <button class="tab-btn" data-tab="aksesori">Aksesori</button>
       <button class="tab-btn" data-tab="gaya">Seragam</button>
-      <button class="tab-btn" data-tab="data">Data JSON</button>
+      <button class="tab-btn" data-tab="data">Data</button>
     </div>
 
     <div class="panel-body" id="panel-body"></div>
 
     <div class="panel-foot">
       <div class="foot-btns">
-        <button class="btn btn-rand" id="btn-rand">Acak Gaya</button>
-        <button class="btn btn-save" id="btn-save">Simpan ke Sheet</button>
+        <button class="btn btn-rand" id="btn-rand" title="Acak kombinasi unik">🎲 Acak Gaya</button>
+        <button class="btn btn-rand" id="btn-reset" title="Kembalikan ke default rapi">↺ Reset</button>
+        <button class="btn btn-save" id="btn-save">💾 Simpan</button>
       </div>
       <div id="save-status">Geser layar 3D untuk memutar karakter 360°</div>
     </div>
   </aside>
 
   <script type="module">
+    import { buatTeksturWajah, pasangKepalaDanWajah, isHijab } from './avatar_render.js';
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -398,81 +554,173 @@
     const LOCAL_CACHE_KEY = 'sd_mutu_avatar_preview_cache_v1';
 
     // ==========================================
-    // 2. KATALOG GAYA ALA ROBLOX + SD MUTU
+    // 2. KATALOG SUPER VARIATIF ALA ROBLOX + SD MUTU
     // ==========================================
     const SKIN_TONES = [
+      { id: '#fff1e6', name: 'Porselen' },
       { id: '#fde0c2', name: 'Cerah' },
       { id: '#fdba74', name: 'Natural' },
       { id: '#f5b07e', name: 'Kuning Langsat' },
       { id: '#d9915b', name: 'Sawo Matang' },
       { id: '#a4643b', name: 'Coklat Hangat' },
-      { id: '#6f4024', name: 'Gelap' }
+      { id: '#6f4024', name: 'Coklat Tua' },
+      { id: '#4a2917', name: 'Gelap' }
+    ];
+
+    const EYE_COLORS = [
+      { id: '#0f172a', name: 'Hitam' },
+      { id: '#451a03', name: 'Coklat Tua' },
+      { id: '#92400e', name: 'Amber' },
+      { id: '#1d4ed8', name: 'Biru' },
+      { id: '#15803d', name: 'Hijau' },
+      { id: '#7e22ce', name: 'Ungu' },
+      { id: '#be123c', name: 'Merah Ruby' }
     ];
 
     const EYE_STYLES = [
-      { id: 'bulat',  label: 'Bulat Ceria', icon: '👀' },
-      { id: 'binar',  label: 'Binar Anime', icon: '✨' },
-      { id: 'senang', label: 'Senyum Mata', icon: '😊' },
-      { id: 'kedip',  label: 'Kedip Lucu',  icon: '😉' },
-      { id: 'santai', label: 'Cool Santai', icon: '😎' },
-      { id: 'tekun',  label: 'Fokus Rajin', icon: '🧐' }
+      { id: 'bulat',   label: 'Bulat Ceria',  icon: '👀' },
+      { id: 'binar',   label: 'Binar Anime',  icon: '✨' },
+      { id: 'imut',    label: 'Imut Bulu',    icon: '🥺' },
+      { id: 'senang',  label: 'Senyum Mata',  icon: '😊' },
+      { id: 'kedip',   label: 'Kedip Lucu',   icon: '😉' },
+      { id: 'santai',  label: 'Cool Santai',  icon: '😎' },
+      { id: 'tekun',   label: 'Fokus Rajin',  icon: '🧐' },
+      { id: 'bintang', label: 'Mata Bintang', icon: '🤩' },
+      { id: 'hati',    label: 'Mata Hati',    icon: '😍' },
+      { id: 'ngantuk', label: 'Mengantuk',    icon: '😴' },
+      { id: 'kaget',   label: 'Melotot Kaget',icon: '😳' },
+      { id: 'semangat',label: 'Berapi-api',   icon: '😤' }
     ];
 
     const BROW_STYLES = [
-      { id: 'normal', label: 'Normal', icon: '〰️' },
-      { id: 'ramah',  label: 'Ramah',  icon: '⌒' },
-      { id: 'tebal',  label: 'Tebal',  icon: '▬' },
-      { id: 'serius', label: 'Keren',  icon: '╲╱' }
+      { id: 'normal', label: 'Normal',    icon: '〰️' },
+      { id: 'ramah',  label: 'Ramah',     icon: '⌒' },
+      { id: 'tebal',  label: 'Tebal',     icon: '▬' },
+      { id: 'serius', label: 'Keren',     icon: '╲╱' },
+      { id: 'naik',   label: 'Penasaran', icon: '🤨' },
+      { id: 'sedih',  label: 'Terharu',   icon: '🥺' },
+      { id: 'tipis',  label: 'Halus',     icon: '—' }
+    ];
+
+    const NOSE_STYLES = [
+      { id: 'none',  label: 'Tanpa (Roblox)', icon: '▫' },
+      { id: 'titik', label: 'Titik Imut',     icon: '•' },
+      { id: 'kecil', label: 'Mancung L',      icon: '˪' },
+      { id: 'bulat', label: 'Bulat Lucu',     icon: '🔴' }
     ];
 
     const MOUTH_STYLES = [
-      { id: 'senyum',  label: 'Senyum',     icon: '🙂' },
-      { id: 'ketawa',  label: 'Ketawa',     icon: '😄' },
-      { id: 'melet',   label: 'Melet Lucu', icon: '😛' },
-      { id: 'datar',   label: 'Datar Cool', icon: '😐' },
-      { id: 'o_kaget', label: 'Terkejut',   icon: '😮' },
-      { id: 'kumis',   label: 'Kumis Guru', icon: '🥸' }
+      { id: 'senyum',   label: 'Senyum',       icon: '🙂' },
+      { id: 'ketawa',   label: 'Ketawa Lebar', icon: '😄' },
+      { id: 'nyengir',  label: 'Nyengir Gigi', icon: '😁' },
+      { id: 'melet',    label: 'Melet Lucu',   icon: '😛' },
+      { id: 'kucing',   label: 'Mulut Kucing', icon: '😺' },
+      { id: 'datar',    label: 'Datar Cool',   icon: '😐' },
+      { id: 'o_kaget',  label: 'Terkejut O',   icon: '😮' },
+      { id: 'siul',     label: 'Bersiul',      icon: '😗' },
+      { id: 'cemberut', label: 'Cemberut',     icon: '🙁' },
+      { id: 'malu',     label: 'Senyum Malu',  icon: '☺️' },
+      { id: 'behel',    label: 'Senyum Behel', icon: '😬' },
+      { id: 'menguap',  label: 'Menguap',      icon: '🥱' },
+      { id: 'kumis',    label: 'Kumis Guru',   icon: '🥸' },
+      { id: 'jenggot',  label: 'Kumis+Jenggot',icon: '🧔' }
+    ];
+
+    const FACE_DETAILS = [
+      { id: 'none',         label: 'Polos',        icon: '✨' },
+      { id: 'freckles',     label: 'Bintik Lucu',  icon: '🌼' },
+      { id: 'plester_pipi', label: 'Plester Pipi', icon: '🩹' },
+      { id: 'plester_hidung',label:'Plester Hidung',icon:'💢' },
+      { id: 'tahi_lalat',   label: 'Tahi Lalat',   icon: '⚫' },
+      { id: 'masker_putih', label: 'Masker Putih', icon: '😷' },
+      { id: 'masker_hijau', label: 'Masker Hijau', icon: '💚' }
     ];
 
     const HAIR_STYLES = [
-      { id: 'pendek', label: 'Pendek Rapi' },
-      { id: 'belah',  label: 'Belah Samping' },
-      { id: 'jabrik', label: 'Jabrik Keren' },
-      { id: 'kuncir', label: 'Kuncir Dua' },
-      { id: 'hijab',  label: 'Berhijab' }
+      { id: 'pendek',       label: 'Pendek Rapi' },
+      { id: 'belah',        label: 'Belah Samping' },
+      { id: 'belah_tengah', label: 'Belah Tengah' },
+      { id: 'jabrik',       label: 'Jabrik Keren' },
+      { id: 'poni_mangkok', label: 'Poni Mangkok' },
+      { id: 'ikal',         label: 'Ikal / Keriting' },
+      { id: 'kuncir_satu',  label: 'Ponytail' },
+      { id: 'kuncir',       label: 'Kuncir Dua' },
+      { id: 'cepol',        label: 'Cepol Atas' },
+      { id: 'bob',          label: 'Bob Sebahu' },
+      { id: 'panjang',      label: 'Panjang Lurus' },
+      { id: 'hijab',        label: 'Hijab Segi 4' },
+      { id: 'hijab_bergo',  label: 'Hijab Bergo' },
+      { id: 'hijab_syari',  label: 'Hijab Syar\'i' }
     ];
 
     const HAIR_COLORS = [
+      { id: '#0f172a', name: 'Hitam Pekat' },
       { id: '#1e1b4b', name: 'Hitam Kebiruan' },
       { id: '#3f2305', name: 'Coklat Tua' },
-      { id: '#854d0e', name: 'Coklat Terang' },
-      { id: '#f8fafc', name: 'Putih (Hijab/Uban)' },
+      { id: '#854d0e', name: 'Coklat Madu' },
+      { id: '#facc15', name: 'Pirang Emas' },
+      { id: '#ea580c', name: 'Oranye Jahe' },
+      { id: '#b91c1c', name: 'Merah Marun' },
+      { id: '#ec4899', name: 'Pink Pastel' },
+      { id: '#7e22ce', name: 'Ungu Violet' },
+      { id: '#1d4ed8', name: 'Biru Navy' },
+      { id: '#06b6d4', name: 'Biru Toska' },
       { id: '#15803d', name: 'Hijau SD Mutu' },
-      { id: '#7c2d12', name: 'Marun' },
-      { id: '#1e3a8a', name: 'Biru Navy' },
-      { id: '#ec4899', name: 'Pink Pastel' }
+      { id: '#94a3b8', name: 'Abu Silver' },
+      { id: '#f8fafc', name: 'Putih Bersih' }
     ];
 
     const KEPALA_STYLES = [
-      { id: 'none',     label: 'Tanpa' },
-      { id: 'topi',     label: 'Topi Sekolah' },
-      { id: 'peci',     label: 'Peci' },
-      { id: 'blangkon', label: 'Blangkon' }
+      { id: 'none',          label: 'Tanpa' },
+      { id: 'topi',          label: 'Topi Sekolah' },
+      { id: 'peci',          label: 'Peci Hitam' },
+      { id: 'peci_putih',    label: 'Peci Putih' },
+      { id: 'blangkon',      label: 'Blangkon' },
+      { id: 'baret',         label: 'Baret HW' },
+      { id: 'bando',         label: 'Bando Warna' },
+      { id: 'telinga_kucing',label: 'Telinga Kucing' },
+      { id: 'pita',          label: 'Pita Besar' },
+      { id: 'headset',       label: 'Headset' },
+      { id: 'mahkota',       label: 'Mahkota Juara' },
+      { id: 'helm',          label: 'Helm Sepeda' }
     ];
 
     const GLASSES_STYLES = [
-      { id: 'none',  label: 'Tanpa' },
-      { id: 'bulat', label: 'Bulat Klasik' },
-      { id: 'kotak', label: 'Kotak Pintar' },
-      { id: 'hitam', label: 'Kacamata Hitam' }
+      { id: 'none',     label: 'Tanpa' },
+      { id: 'bulat',    label: 'Bulat Klasik' },
+      { id: 'kotak',    label: 'Kotak Pintar' },
+      { id: 'hitam',    label: 'Kacamata Hitam' },
+      { id: 'setengah', label: 'Bingkai Guru' },
+      { id: 'bintang',  label: 'Bintang Pesta' },
+      { id: 'goggles',  label: 'Goggles Sains' }
+    ];
+
+    const BODY_ACCESSORIES = [
+      { id: 'none',      label: 'Tanpa' },
+      { id: 'ransel',    label: 'Tas Ransel' },
+      { id: 'selempang', label: 'Selempang Juara' },
+      { id: 'syal',      label: 'Syal HW/Pramuka' },
+      { id: 'jubah',     label: 'Jubah Literasi' }
+    ];
+
+    const CLOTH_PATTERNS = [
+      { id: 'auto',   label: 'Ikut Seragam' },
+      { id: 'polos',  label: 'Polos Rapi' },
+      { id: 'batik',  label: 'Motif Batik' },
+      { id: 'garis',  label: 'Garis Olahraga' },
+      { id: 'kotak',  label: 'Kotak-kotak' },
+      { id: 'rompi',  label: 'Pakai Rompi' }
     ];
 
     const STUDENT_UNIFORMS = {
-      merah_putih: { label: 'Merah Putih', shirt: 0xffffff, pants: 0xdc2626, tie: 0xdc2626 },
-      batik_hijau: { label: 'Batik Hijau', shirt: 0x15803d, pants: 0x14532d, tie: 0xfacc15, batik: true },
-      hw:          { label: 'Baju HW',     shirt: 0x6f9d55, pants: 0x172554, tie: 0x15803d },
-      gamis_kotak: { label: 'Gamis Kotak', shirt: 0x7fa968, pants: 0x5f8f4e, tie: 0x4d7c3f },
-      olahraga:    { label: 'Olahraga',    shirt: 0xf97316, pants: 0x1e3a8a, tie: 0x1e3a8a }
+      merah_putih:  { label: 'Merah Putih',  shirt: 0xffffff, pants: 0xdc2626, tie: 0xdc2626 },
+      batik_hijau:  { label: 'Batik Hijau',  shirt: 0x15803d, pants: 0x14532d, tie: 0xfacc15, batik: true },
+      hw:           { label: 'Baju HW',      shirt: 0x6f9d55, pants: 0x172554, tie: 0x15803d },
+      gamis_kotak:  { label: 'Gamis Kotak',  shirt: 0x7fa968, pants: 0x5f8f4e, tie: 0x4d7c3f, kotak: true },
+      olahraga:     { label: 'Olahraga',     shirt: 0xf97316, pants: 0x1e3a8a, tie: 0x1e3a8a, garis: true },
+      muslim_putih: { label: 'Koko/Muslim',  shirt: 0xf8fafc, pants: 0x1e293b, tie: 0x16a34a },
+      pramuka:      { label: 'Pramuka',      shirt: 0xd9a05b, pants: 0x5c3317, tie: 0xdc2626 },
+      lomba_biru:   { label: 'Jas Sekolah',  shirt: 0x1d4ed8, pants: 0x0f172a, tie: 0xfacc15, rompi: true }
     };
 
     const TEACHER_UNIFORMS = {
@@ -481,19 +729,57 @@
       putih_hitam:  { label: 'Putih Hitam',   shirt: 0xf8fafc, pants: 0x111827, tie: 0xfacc15 },
       batik_hijau:  { label: 'Batik Hijau',   shirt: 0xb7e4c7, pants: 0xf5e6c8, tie: 0xfacc15, batik: true },
       batik_hitam:  { label: 'Batik Hitam',   shirt: 0x1f2937, pants: 0x111827, tie: 0xfacc15, batik: true },
-      biru_fgm:     { label: 'Biru FGM',      shirt: 0x1d4ed8, pants: 0x111827, tie: 0xfacc15 }
+      biru_fgm:     { label: 'Biru FGM',      shirt: 0x1d4ed8, pants: 0x111827, tie: 0xfacc15 },
+      korpri:       { label: 'Batik Korpri',  shirt: 0x2563eb, pants: 0x0f172a, tie: 0xfacc15, batik: true },
+      olahraga_guru:{ label: 'Olahraga Guru', shirt: 0x16a34a, pants: 0x0f172a, tie: 0xfacc15, garis: true }
     };
 
-    const ITEMS = [
-      { id: 'none',   label: 'Kosong' },
-      { id: 'book',   label: 'Buku' },
-      { id: 'ball',   label: 'Bola' },
-      { id: 'bottle', label: 'Botol' }
+    const CLOTH_SWATCHES = [
+      '#ffffff', '#0f172a', '#dc2626', '#16a34a', '#2563eb',
+      '#f59e0b', '#ec4899', '#7c3aed', '#0d9488', '#78350f'
     ];
+
+    const ITEMS = [
+      { id: 'none',     label: 'Kosong',      icon: '✋' },
+      { id: 'book',     label: 'Buku',        icon: '📘' },
+      { id: 'ball',     label: 'Bola',        icon: '⚽' },
+      { id: 'bottle',   label: 'Botol Minum', icon: '🧴' },
+      { id: 'pencil',   label: 'Pensil Besar',icon: '✏️' },
+      { id: 'trophy',   label: 'Piala Juara', icon: '🏆' },
+      { id: 'mic',      label: 'Mikrofon',    icon: '🎤' },
+      { id: 'tablet',   label: 'Tablet',      icon: '📱' },
+      { id: 'flag',     label: 'Bendera',     icon: '🚩' },
+      { id: 'lunchbox', label: 'Bekal',       icon: '🍱' }
+    ];
+
 
     // ==========================================
     // 3. STATE EDITOR
     // ==========================================
+    const DEFAULT_AVATAR = {
+      kulit: '#fdba74',
+      mata: 'binar',
+      warnaMata: '#0f172a',
+      alis: 'ramah',
+      hidung: 'none',
+      mulut: 'senyum',
+      pipi: true,
+      warnaPipi: '#fb7185',
+      detailWajah: 'none',
+      rambut: 'belah',
+      warnaRambut: '#1e1b4b',
+      kacamata: 'none',
+      kepala: 'none',
+      warnaKepala: '#dc2626',
+      aksesorisBadan: 'ransel',
+      warnaTas: '#1e293b',
+      warnaBaju: '',
+      warnaCelana: '',
+      warnaSepatu: '#0f172a',
+      motifBaju: 'auto',
+      skalaKepala: 1.3
+    };
+
     const editor = {
       people: [],
       selectedPersonKey: null,
@@ -503,17 +789,7 @@
       role: 'student',
       uniform: 'merah_putih',
       item: 'book',
-      avatar: {
-        kulit: '#fdba74',
-        mata: 'binar',
-        alis: 'ramah',
-        mulut: 'senyum',
-        pipi: true,
-        rambut: 'belah',
-        warnaRambut: '#1e1b4b',
-        kacamata: 'none',
-        kepala: 'none'
-      }
+      avatar: { ...DEFAULT_AVATAR }
     };
 
     // ==========================================
@@ -525,7 +801,7 @@
     const camera = new THREE.PerspectiveCamera(38, canvasBox.clientWidth / canvasBox.clientHeight, 0.1, 100);
     camera.position.set(0.55, 1.82, 2.15);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setSize(canvasBox.clientWidth, canvasBox.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -535,13 +811,13 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 1.1;
-    controls.maxDistance = 6.5;
+    controls.minDistance = 1.05;
+    controls.maxDistance = 6.8;
     controls.maxPolarAngle = Math.PI * 0.56;
     controls.target.set(0, 1.62, 0);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.1));
-    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.15));
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.5);
     keyLight.position.set(2.5, 4.5, 3.5);
     keyLight.castShadow = true;
     scene.add(keyLight);
@@ -550,7 +826,6 @@
     rimLight.position.set(-3, 2.5, -2.5);
     scene.add(rimLight);
 
-    // Podium pijakan ala Roblox Studio
     const podium = new THREE.Mesh(
       new THREE.CylinderGeometry(0.95, 1.05, 0.16, 36),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
@@ -566,167 +841,109 @@
     scene.add(podium, podiumRing);
 
     // ==========================================
-    // 5. GENERATOR TEKSTUR WAJAH 2D -> 3D (ALA ROBLOX)
+    // 5. GENERATOR TEKSTUR BAJU & WAJAH 2D -> 3D
     // ==========================================
-    function createBatikTexture() {
+    function createPatternTexture(mode, baseColorHex) {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#15803d';
+      ctx.fillStyle = baseColorHex;
       ctx.fillRect(0, 0, 128, 128);
-      ctx.strokeStyle = '#166534';
-      ctx.lineWidth = 4;
-      for (let x = 0; x <= 128; x += 32) {
-        for (let y = 0; y <= 128; y += 32) {
-          ctx.beginPath();
-          ctx.moveTo(x, y - 12); ctx.lineTo(x + 12, y);
-          ctx.lineTo(x, y + 12); ctx.lineTo(x - 12, y);
-          ctx.closePath(); ctx.stroke();
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath(); ctx.arc(x + 16, y + 16, 3, 0, Math.PI * 2); ctx.fill();
+
+      if (mode === 'batik') {
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 4;
+        for (let x = 0; x <= 128; x += 32) {
+          for (let y = 0; y <= 128; y += 32) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 12); ctx.lineTo(x + 12, y);
+            ctx.lineTo(x, y + 12); ctx.lineTo(x - 12, y);
+            ctx.closePath(); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(x + 16, y + 16, 3, 0, Math.PI * 2); ctx.fill();
+          }
         }
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-    const batikTex = createBatikTexture();
-
-    function createFaceTexture(av) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = av.kulit; ctx.fillRect(0, 0, 256, 256);
-
-      // Pipi merona
-      if (av.pipi) {
-        ctx.fillStyle = 'rgba(251, 113, 133, 0.48)';
-        ctx.beginPath(); ctx.ellipse(66, 152, 26, 16, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(190, 152, 26, 16, 0, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Alis
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineCap = 'round';
-      for (const side of [-1, 1]) {
-        const cx = 128 + side * 44;
-        ctx.beginPath();
-        if (av.alis === 'tebal') {
-          ctx.lineWidth = 10;
-          ctx.moveTo(cx - 18, 76); ctx.lineTo(cx + 18, 76);
-        } else if (av.alis === 'serius') {
-          ctx.lineWidth = 7;
-          ctx.moveTo(cx - 18, side === -1 ? 72 : 82);
-          ctx.lineTo(cx + 18, side === -1 ? 82 : 72);
-        } else if (av.alis === 'ramah') {
-          ctx.lineWidth = 6;
-          ctx.moveTo(cx - 18, 78);
-          ctx.quadraticCurveTo(cx, 64, cx + 18, 78);
-        } else {
-          ctx.lineWidth = 6;
-          ctx.moveTo(cx - 16, 76); ctx.lineTo(cx + 16, 76);
+      } else if (mode === 'kotak') {
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        for (let i = 0; i < 128; i += 32) {
+          ctx.fillRect(i, 0, 12, 128);
+          ctx.fillRect(0, i, 128, 12);
         }
-        ctx.stroke();
-      }
-
-      // Mata
-      for (const side of [-1, 1]) {
-        const cx = 128 + side * 44;
-        const cy = 114;
-
-        if (av.mata === 'senang') {
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8;
-          ctx.beginPath(); ctx.arc(cx, cy + 8, 17, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-        } else if (av.mata === 'kedip' && side === 1) {
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8;
-          ctx.beginPath(); ctx.arc(cx, cy + 6, 16, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-        } else if (av.mata === 'santai') {
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath(); ctx.ellipse(cx, cy + 4, 17, 11, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6;
-          ctx.beginPath(); ctx.moveTo(cx - 20, cy - 4); ctx.lineTo(cx + 20, cy - 4); ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx - 5, cy + 1, 4.5, 0, Math.PI * 2); ctx.fill();
-        } else if (av.mata === 'binar') {
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath(); ctx.ellipse(cx, cy, 17, 22, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx - 6, cy - 8, 7, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(cx + 6, cy + 8, 3.5, 0, Math.PI * 2); ctx.fill();
-        } else if (av.mata === 'tekun') {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.ellipse(cx, cy, 18, 17, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.stroke();
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 3, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.fillStyle = '#0f172a';
-          ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx - 6, cy - 7, 7, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-
-      // Mulut
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      const my = 172;
-
-      if (av.mulut === 'ketawa') {
-        ctx.fillStyle = '#991b1b';
-        ctx.beginPath();
-        ctx.arc(128, my - 4, 28, 0, Math.PI);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+      } else if (mode === 'garis') {
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(108, my - 4, 40, 8);
-      } else if (av.mulut === 'melet') {
-        ctx.beginPath();
-        ctx.arc(128, my - 4, 22, 0.1 * Math.PI, 0.9 * Math.PI);
-        ctx.stroke();
-        ctx.fillStyle = '#fb7185';
-        ctx.beginPath();
-        ctx.arc(134, my + 12, 11, 0, Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      } else if (av.mulut === 'datar') {
-        ctx.beginPath(); ctx.moveTo(106, my + 4); ctx.lineTo(150, my + 4); ctx.stroke();
-      } else if (av.mulut === 'o_kaget') {
-        ctx.fillStyle = '#991b1b';
-        ctx.beginPath(); ctx.ellipse(128, my + 6, 13, 17, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.stroke();
-      } else if (av.mulut === 'kumis') {
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath();
-        ctx.ellipse(112, my - 4, 18, 8, -0.2, 0, Math.PI * 2);
-        ctx.ellipse(144, my - 4, 18, 8, 0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath(); ctx.arc(128, my + 4, 16, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.arc(128, my - 6, 22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.fillRect(10, 0, 8, 128);
+        ctx.fillRect(110, 0, 8, 128);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(0, 22, 128, 14);
       }
 
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
+
+    function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawHeart(ctx, cx, cy, size) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + size * 0.45);
+      ctx.bezierCurveTo(cx - size * 1.1, cy - size * 0.2, cx - size * 0.55, cy - size * 1.0, cx, cy - size * 0.35);
+      ctx.bezierCurveTo(cx + size * 0.55, cy - size * 1.0, cx + size * 1.1, cy - size * 0.2, cx, cy + size * 0.45);
+      ctx.fill();
+    }
+
+    const createFaceTexture = (av) => buatTeksturWajah(THREE, av);
 
     // ==========================================
     // 6. PEMBUAT KARAKTER 3D MODULAR
     // ==========================================
     let currentChar = null;
+    let lastTextures = [];
 
     function rebuildCharacter() {
       if (currentChar) scene.remove(currentChar.group);
+      lastTextures.forEach(t => t.dispose());
+      lastTextures = [];
 
       const av = editor.avatar;
       const isTeacher = editor.role === 'teacher';
       const uMap = isTeacher ? TEACHER_UNIFORMS : STUDENT_UNIFORMS;
       const uInfo = uMap[editor.uniform] || Object.values(uMap)[0];
+
+      const shirtColorHex = av.warnaBaju || ('#' + uInfo.shirt.toString(16).padStart(6, '0'));
+      const pantsColor = av.warnaCelana ? new THREE.Color(av.warnaCelana) : new THREE.Color(uInfo.pants);
+      const shoeColor = av.warnaSepatu || '#0f172a';
+
+      let patternMode = av.motifBaju || 'auto';
+      if (patternMode === 'auto') {
+        if (uInfo.batik) patternMode = 'batik';
+        else if (uInfo.kotak) patternMode = 'kotak';
+        else if (uInfo.garis) patternMode = 'garis';
+        else if (uInfo.rompi) patternMode = 'rompi';
+        else patternMode = 'polos';
+      }
+
+      let shirtMat;
+      if (patternMode === 'batik' || patternMode === 'kotak' || patternMode === 'garis') {
+        const pTex = createPatternTexture(patternMode, shirtColorHex);
+        lastTextures.push(pTex);
+        shirtMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.78 });
+      } else {
+        shirtMat = new THREE.MeshStandardMaterial({ color: shirtColorHex, roughness: 0.78 });
+      }
 
       const group = new THREE.Group();
       const bodyRoot = new THREE.Group();
@@ -738,146 +955,79 @@
 
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.02, 0);
-      headGroup.scale.setScalar(1.3); // kepala lebih besar (gaya chibi)
+      headGroup.scale.setScalar(av.skalaKepala || 1.3);
       upperBody.add(headGroup);
 
-      // Kepala kotak (gaya Minecraft); sisi depan memakai tekstur wajah
+      // Kepala
+      const faceTex = createFaceTexture(av);
+      lastTextures.push(faceTex);
       const sideMat = new THREE.MeshStandardMaterial({ color: av.kulit, roughness: 0.72 });
-      const faceMat = new THREE.MeshStandardMaterial({ map: createFaceTexture(av), roughness: 0.72 });
+      const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.72 });
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]);
       head.castShadow = true;
       headGroup.add(head);
 
-      // Rambut / Hijab / Topi (kotak, menempel di atas kepala; kerudung tidak menyentuh badan)
-      const hairMat = new THREE.MeshStandardMaterial({ color: av.warnaRambut, roughness: 0.75 });
-      const gayaRambut = av.rambut === 'topi' ? 'pendek' : av.rambut;
-      if (av.rambut === 'hijab') {
-        const kAtas = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.6), hairMat);
-        kAtas.position.set(0, 0.28, 0);
-        const kKiri = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.63, 0.56), hairMat);
-        kKiri.position.set(-0.29, 0.015, 0);
-        const kKanan = kKiri.clone(); kKanan.position.x = 0.29;
-        const kBelakang = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.63, 0.06), hairMat);
-        kBelakang.position.set(0, 0.015, -0.28);
-        const kLeherDepan = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.1), hairMat);
-        kLeherDepan.position.set(0, -0.28, 0.24);
-        const kLeherBelakang = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.1), hairMat);
-        kLeherBelakang.position.set(0, -0.28, -0.24);
-        headGroup.add(kAtas, kKiri, kKanan, kBelakang, kLeherDepan, kLeherBelakang);
-        // Bidang segitiga penutup dada (depan & belakang), tepat di luar permukaan baju
-        const bentukBib = new THREE.Shape();
-        bentukBib.moveTo(-0.29, 0); bentukBib.lineTo(0.29, 0); bentukBib.lineTo(0, -0.34); bentukBib.closePath();
-        const bibGeo = new THREE.ExtrudeGeometry(bentukBib, { depth: 0.025, bevelEnabled: false });
-        const bibDepan = new THREE.Mesh(bibGeo, hairMat);
-        bibDepan.position.set(0, 0.66, 0.2);
-        const bibBelakang = new THREE.Mesh(bibGeo, hairMat);
-        bibBelakang.position.set(0, 0.66, (isTeacher ? -0.215 : -0.395));
-        upperBody.add(bibDepan, bibBelakang);
-      } else {
-        const hairMat = new THREE.MeshStandardMaterial({ color: av.warnaRambut, roughness: 0.75 });
-        const rAtas = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.12, 0.6), hairMat);
-        rAtas.position.set(0, 0.28, 0);
-        const rKiri = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.56), hairMat);
-        rKiri.position.set(-0.29, 0.05, 0);
-        const rKanan = rKiri.clone(); rKanan.position.x = 0.29;
-        const rBelakang = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.55, 0.06), hairMat);
-        rBelakang.position.set(0, 0, -0.28);
-        headGroup.add(rAtas, rKiri, rKanan, rBelakang);
-        if (gayaRambut === 'jabrik') {
-          for (const sx of [-0.14, 0, 0.14]) {
-            const duri = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.08), hairMat);
-            duri.position.set(sx, 0.4, 0);
-            headGroup.add(duri);
-          }
-        } else if (gayaRambut === 'kuncir') {
-          const ekor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.14), hairMat);
-          ekor.position.set(0, -0.05, -0.38);
-          headGroup.add(ekor);
-        } else {
-          const poni = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.07, 0.06), hairMat);
-          poni.position.set(gayaRambut === 'belah' ? -0.04 : 0, 0.2, 0.26);
-          poni.rotation.z = gayaRambut === 'belah' ? -0.12 : 0;
-          headGroup.add(poni);
-        }
-      }
-
-      const kepalaAks = av.kepala || (av.rambut === 'topi' ? 'topi' : 'none');
-      if (av.rambut !== 'hijab') {
-        const aksMat = new THREE.MeshStandardMaterial({ color: uInfo.pants });
-        if (kepalaAks === 'topi') {
-          const kubah = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.62), aksMat);
-          kubah.position.set(0, 0.37, 0);
-          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.22), aksMat);
-          visor.position.set(0, 0.32, 0.38);
-          headGroup.add(kubah, visor);
-        } else if (kepalaAks === 'peci') {
-          const peci = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-          peci.position.set(0, 0.37, 0);
-          headGroup.add(peci);
-        } else if (kepalaAks === 'blangkon') {
-          const blMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12 });
-          const pita = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.12, 0.64), blMat);
-          pita.position.set(0, 0.32, 0);
-          const garis = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.03, 0.66), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-          garis.position.set(0, 0.39, 0);
-          const simpul = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.12), blMat);
-          simpul.position.set(0, 0.32, -0.36);
-          headGroup.add(pita, garis, simpul);
-        }
-      }
-
-      // Kacamata
-      if (av.kacamata !== 'none') {
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
-        if (av.kacamata === 'bulat') {
-          const lRim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 8, 16), frameMat);
-          lRim.position.set(-0.095, 0.02, 0.262);
-          const rRim = lRim.clone(); rRim.position.x = 0.095;
-          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.015), frameMat);
-          bridge.position.set(0, 0.02, 0.262);
-          headGroup.add(lRim, rRim, bridge);
-        } else {
-          const isDark = av.kacamata === 'hitam';
-          const lensMat = new THREE.MeshStandardMaterial({
-            color: isDark ? 0x09090b : 0xbae6fd,
-            transparent: !isDark,
-            opacity: isDark ? 0.95 : 0.35
-          });
-          for (const sx of [-0.095, 0.095]) {
-            const box = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.095, 0.025), isDark ? frameMat : lensMat);
-            box.position.set(sx, 0.02, 0.262);
-            headGroup.add(box);
-          }
-          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.018, 0.02), frameMat);
-          bridge.position.set(0, 0.04, 0.262);
-          headGroup.add(bridge);
-        }
-      }
-
+      // Rambut / Hijab, aksesoris kepala, dan kacamata: digambar oleh modul bersama avatar_render.js
+      const gayaRambutH = av.rambut === 'topi' ? 'pendek' : av.rambut;
+      const pakaiHijab = isHijab(gayaRambutH);
+      const hasBackpack = av.aksesorisBadan === 'ransel' || av.aksesorisBadan === 'jubah';
+      pasangKepalaDanWajah(THREE, av, { headGroup, upperBody, texList: lastTextures, hasBackpack, aksColorDefault: '#dc2626' });
       // Badan & Seragam
-      const shirtMat = uInfo.batik
-        ? new THREE.MeshStandardMaterial({ map: batikTex, color: uInfo.shirt, roughness: 0.8 })
-        : new THREE.MeshStandardMaterial({ color: uInfo.shirt, roughness: 0.8 });
-
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.33), shirtMat);
       torso.position.y = 0.34;
       torso.castShadow = true;
       upperBody.add(torso);
+
+      // Rompi jika dipilih
+      if (patternMode === 'rompi') {
+        const vestMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
+        const vL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.35), vestMat);
+        vL.position.set(-0.18, 0.33, 0);
+        const vR = vL.clone(); vR.position.x = 0.18;
+        const vB = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.62, 0.1), vestMat);
+        vB.position.set(0, 0.33, -0.13);
+        upperBody.add(vL, vR, vB);
+      }
 
       if (!isTeacher) {
         const tie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.04), new THREE.MeshStandardMaterial({ color: uInfo.tie }));
         tie.position.set(0, 0.45, 0.175);
         const belt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.35), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
         belt.position.y = 0.04;
-        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        upperBody.add(tie, belt);
+      } else {
+        const lanyard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.04), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        lanyard.position.set(0, 0.42, 0.175);
+        const card = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.045), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        card.position.set(0, 0.27, 0.178);
+        upperBody.add(lanyard, card);
+      }
+
+      // Aksesoris Badan
+      const bagColor = av.warnaTas || '#1e293b';
+      const bagMat = new THREE.MeshStandardMaterial({ color: bagColor, roughness: 0.7 });
+      if (av.aksesorisBadan === 'ransel') {
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.2), bagMat);
         bag.position.set(0, 0.37, -0.25);
         const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.22), new THREE.MeshStandardMaterial({ color: uInfo.tie }));
         bagStripe.position.set(0, 0.42, -0.255);
-        upperBody.add(tie, belt, bag, bagStripe);
-      } else {
-        const lanyard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.04), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-        lanyard.position.set(0, 0.42, 0.175);
-        upperBody.add(lanyard);
+        upperBody.add(bag, bagStripe);
+      } else if (av.aksesorisBadan === 'selempang') {
+        const sash = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.76, 0.36), bagMat);
+        sash.position.set(0, 0.34, 0);
+        sash.rotation.z = 0.62;
+        upperBody.add(sash);
+      } else if (av.aksesorisBadan === 'syal') {
+        const syalNeck = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.37), bagMat);
+        syalNeck.position.set(0, 0.62, 0);
+        const syalTail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.28, 0.05), bagMat);
+        syalTail.position.set(0, 0.48, 0.19);
+        upperBody.add(syalNeck, syalTail);
+      } else if (av.aksesorisBadan === 'jubah') {
+        const cape = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.92, 0.06), bagMat);
+        cape.position.set(0, 0.2, -0.22);
+        cape.rotation.x = 0.12;
+        upperBody.add(cape);
       }
 
       // Lengan & Bawaan
@@ -891,7 +1041,8 @@
       rightArm.castShadow = true;
       upperBody.add(leftArm, rightArm);
 
-      if (!isTeacher && editor.item !== 'none') {
+      // Item di Tangan (Tersedia untuk Siswa & Guru!)
+      if (editor.item !== 'none') {
         if (editor.item === 'book') {
           const book = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.22), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
           book.position.set(0.05, -0.42, 0.08);
@@ -904,15 +1055,55 @@
           const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
           bottle.position.set(0.04, -0.44, 0.06);
           rightArm.add(bottle);
+        } else if (editor.item === 'pencil') {
+          const bodyP = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+          bodyP.rotation.x = Math.PI / 3;
+          bodyP.position.set(0.04, -0.46, 0.14);
+          const tipP = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0xfde0c2 }));
+          tipP.rotation.x = Math.PI / 3;
+          tipP.position.set(0.04, -0.32, 0.36);
+          rightArm.add(bodyP, tipP);
+        } else if (editor.item === 'trophy') {
+          const gMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5, roughness: 0.25 });
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.18, 12), gMat);
+          cup.position.set(0.04, -0.42, 0.12);
+          const baseT = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.12), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          baseT.position.set(0.04, -0.52, 0.12);
+          rightArm.add(cup, baseT);
+        } else if (editor.item === 'mic') {
+          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          stick.rotation.x = -0.6;
+          stick.position.set(0.02, -0.45, 0.12);
+          const headM = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5 }));
+          headM.position.set(0.02, -0.35, 0.2);
+          rightArm.add(stick, headM);
+        } else if (editor.item === 'tablet') {
+          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          tab.position.set(0.05, -0.44, 0.1);
+          const scr = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.21, 0.16), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+          scr.position.set(0.05, -0.44, 0.1);
+          rightArm.add(tab, scr);
+        } else if (editor.item === 'flag') {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.65, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          pole.position.set(0.04, -0.25, 0.12);
+          const flagTop = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+          flagTop.position.set(0.04, 0.01, 0.26);
+          const flagBot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+          flagBot.position.set(0.04, -0.13, 0.26);
+          rightArm.add(pole, flagTop, flagBot);
+        } else if (editor.item === 'lunchbox') {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.22), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+          box.position.set(0.05, -0.5, 0.06);
+          rightArm.add(box);
         }
       }
 
       // Rok untuk hijab
-      if (av.rambut === 'hijab') {
+      if (pakaiHijab) {
         const skirtH = isTeacher ? 0.56 : 0.45;
         const skirt = new THREE.Mesh(
           new THREE.CylinderGeometry(0.28, 0.39, skirtH, 14),
-          new THREE.MeshStandardMaterial({ color: uInfo.pants })
+          new THREE.MeshStandardMaterial({ color: pantsColor })
         );
         skirt.position.y = isTeacher ? 0.44 : 0.50;
         bodyRoot.add(skirt);
@@ -922,11 +1113,11 @@
       function buildLeg(xOff) {
         const leg = new THREE.Group();
         leg.position.set(xOff, 0.66, 0);
-        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.22), new THREE.MeshStandardMaterial({ color: uInfo.pants }));
+        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.22), new THREE.MeshStandardMaterial({ color: pantsColor }));
         thigh.position.y = -0.19;
-        const sock = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.18), new THREE.MeshStandardMaterial({ color: isTeacher ? uInfo.pants : 0xffffff }));
+        const sock = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.18), new THREE.MeshStandardMaterial({ color: isTeacher ? pantsColor : 0xffffff }));
         sock.position.y = -0.46;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.28), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.28), new THREE.MeshStandardMaterial({ color: shoeColor }));
         shoe.position.set(0, -0.58, 0.04);
         leg.add(thigh, sock, shoe);
         return leg;
@@ -944,11 +1135,11 @@
     // 7. SINKRONISASI SHEET & CACHE LOKAL
     // ==========================================
     const FALLBACK_PEOPLE = [
-      { key: 'student:S001', role: 'student', id: 'S001', name: 'Aisyah (Kelas 1)', avatar: null },
-      { key: 'student:S002', role: 'student', id: 'S002', name: 'Budi (Kelas 2)', avatar: null },
-      { key: 'student:S003', role: 'student', id: 'S003', name: 'Citra (Kelas 4)', avatar: null },
-      { key: 'teacher:GS01', role: 'teacher', id: 'GS01', name: 'Pak Fatur (Guru)', avatar: null },
-      { key: 'teacher:GS02', role: 'teacher', id: 'GS02', name: 'Bu Rina (Guru)', avatar: null }
+      { key: 'student:S001', role: 'student', id: 'S001', jk: 'P', name: 'Aisyah (Kelas 1)', avatar: null },
+      { key: 'student:S002', role: 'student', id: 'S002', jk: 'L', name: 'Budi (Kelas 2)', avatar: null },
+      { key: 'student:S003', role: 'student', id: 'S003', jk: 'P', name: 'Citra (Kelas 4)', avatar: null },
+      { key: 'teacher:GS01', role: 'teacher', id: 'GS01', jk: 'L', name: 'Pak Fatur (Guru)', avatar: null },
+      { key: 'teacher:GS02', role: 'teacher', id: 'GS02', jk: 'P', name: 'Bu Rina (Guru)', avatar: null }
     ];
 
     function readLocalCache() {
@@ -999,11 +1190,11 @@
 
         editor.people = list.length ? list : FALLBACK_PEOPLE;
         dot.classList.remove('demo');
-        txt.textContent = `Terhubung ke Sheet (${editor.people.length} warga sekolah)`;
+        txt.textContent = `Terhubung ke Sheet (${editor.people.length} warga)`;
       } catch {
         editor.people = FALLBACK_PEOPLE.map(p => ({ ...p, avatar: cache[p.key] || null }));
         dot.classList.add('demo');
-        txt.textContent = 'Mode Preview Offline (Sheet belum merespon)';
+        txt.textContent = 'Mode Preview Offline (Siap Uji Coba)';
       }
 
       renderCharSelect();
@@ -1024,13 +1215,14 @@
       editor.selectedPersonKey = key;
       editor.role = p.role;
       editor.uniform = p.role === 'teacher' ? 'khaki' : 'merah_putih';
+      editor.item = p.role === 'teacher' ? 'none' : 'book';
+      editor.avatar = { ...DEFAULT_AVATAR, aksesorisBadan: p.role === 'teacher' ? 'none' : 'ransel' };
 
       if (p.avatar && typeof p.avatar === 'object') {
         editor.avatar = { ...editor.avatar, ...p.avatar };
         if (p.avatar.uniform) editor.uniform = p.avatar.uniform;
         if (p.avatar.item) editor.item = p.avatar.item;
       } else {
-        // Default sesuai JK jika belum pernah diedit
         editor.avatar.rambut = p.jk === 'P' ? 'hijab' : 'belah';
         editor.avatar.warnaRambut = p.jk === 'P' ? '#f8fafc' : '#1e1b4b';
       }
@@ -1042,7 +1234,72 @@
     document.getElementById('char-select').onchange = (e) => selectPerson(e.target.value);
 
     // ==========================================
-    // 8. RENDER PANEL KANAN
+    // 8. HELPER UI KOMPONEN SWATCH + COLOR PICKER
+    // ==========================================
+    function addColorSection(parent, title, swatches, currentColor, onChange, resetLabel = null, onReset = null) {
+      const wrap = document.createElement('div');
+      const head = document.createElement('div');
+      head.className = 'sec-head';
+      head.innerHTML = `<div class="sec-title">${title}</div>`;
+      if (resetLabel && onReset) {
+        const rb = document.createElement('button');
+        rb.className = 'mini-reset';
+        rb.textContent = resetLabel;
+        rb.onclick = onReset;
+        head.appendChild(rb);
+      }
+      wrap.appendChild(head);
+
+      const grid = document.createElement('div');
+      grid.className = 'swatch-grid';
+
+      swatches.forEach(s => {
+        const hex = typeof s === 'string' ? s : s.id;
+        const name = typeof s === 'string' ? s : s.name;
+        const b = document.createElement('button');
+        b.className = `swatch ${currentColor?.toLowerCase() === hex.toLowerCase() ? 'active' : ''}`;
+        b.style.background = hex;
+        b.title = name;
+        b.onclick = () => onChange(hex);
+        grid.appendChild(b);
+      });
+
+      const pickerWrap = document.createElement('label');
+      pickerWrap.className = 'color-picker-wrap';
+      pickerWrap.title = 'Pilih Warna Custom Bebas';
+      pickerWrap.innerHTML = `<span>+</span><input type="color" value="${currentColor || '#2563eb'}" />`;
+      pickerWrap.querySelector('input').oninput = (e) => {
+        onChange(e.target.value, true); // live update without full DOM rebuild
+      };
+      pickerWrap.querySelector('input').onchange = (e) => {
+        onChange(e.target.value, false);
+      };
+      grid.appendChild(pickerWrap);
+
+      wrap.appendChild(grid);
+      parent.appendChild(wrap);
+    }
+
+    function addOptionSection(parent, title, items, currentId, onSelect) {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<div class="sec-head"><div class="sec-title">${title}</div></div>`;
+      const grid = document.createElement('div');
+      grid.className = 'opt-grid';
+
+      items.forEach(o => {
+        const c = document.createElement('button');
+        c.className = `opt-card ${currentId === o.id ? 'active' : ''}`;
+        c.innerHTML = (o.icon ? `<span class="opt-preview">${o.icon}</span>` : '') + `<span>${o.label}</span>`;
+        c.onclick = () => onSelect(o.id);
+        grid.appendChild(c);
+      });
+
+      wrap.appendChild(grid);
+      parent.appendChild(wrap);
+    }
+
+    // ==========================================
+    // 9. RENDER PANEL KANAN
     // ==========================================
     function renderPanelBody() {
       const body = document.getElementById('panel-body');
@@ -1050,140 +1307,172 @@
       body.innerHTML = '';
 
       if (editor.activeTab === 'wajah') {
-        // Warna Kulit
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Warna Kulit</div><div class="swatch-grid" id="sw-skin"></div></div>`);
-        const swSkin = body.querySelector('#sw-skin');
-        SKIN_TONES.forEach(s => {
-          const b = document.createElement('button');
-          b.className = `swatch ${av.kulit === s.id ? 'active' : ''}`;
-          b.style.background = s.id;
-          b.title = s.name;
-          b.onclick = () => { av.kulit = s.id; rebuildCharacter(); renderPanelBody(); };
-          swSkin.appendChild(b);
+        addColorSection(body, 'Warna Kulit (+ Bebas)', SKIN_TONES, av.kulit, (val, live) => {
+          av.kulit = val;
+          rebuildCharacter();
+          if (!live) renderPanelBody();
         });
 
-        // Mata
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Model Mata</div><div class="opt-grid" id="opt-eye"></div></div>`);
-        const optEye = body.querySelector('#opt-eye');
-        EYE_STYLES.forEach(o => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${av.mata === o.id ? 'active' : ''}`;
-          c.innerHTML = `<span class="opt-preview">${o.icon}</span><span>${o.label}</span>`;
-          c.onclick = () => { av.mata = o.id; rebuildCharacter(); renderPanelBody(); };
-          optEye.appendChild(c);
+        addOptionSection(body, 'Model Mata (12 Gaya)', EYE_STYLES, av.mata, (id) => {
+          av.mata = id; rebuildCharacter(); renderPanelBody();
         });
 
-        // Alis
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Bentuk Alis</div><div class="opt-grid" id="opt-brow"></div></div>`);
-        const optBrow = body.querySelector('#opt-brow');
-        BROW_STYLES.forEach(o => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${av.alis === o.id ? 'active' : ''}`;
-          c.innerHTML = `<span class="opt-preview">${o.icon}</span><span>${o.label}</span>`;
-          c.onclick = () => { av.alis = o.id; rebuildCharacter(); renderPanelBody(); };
-          optBrow.appendChild(c);
+        addColorSection(body, 'Warna Iris Mata', EYE_COLORS, av.warnaMata || '#0f172a', (val, live) => {
+          av.warnaMata = val;
+          rebuildCharacter();
+          if (!live) renderPanelBody();
         });
 
-        // Mulut
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Ekspresi Mulut</div><div class="opt-grid" id="opt-mouth"></div></div>`);
-        const optMouth = body.querySelector('#opt-mouth');
-        MOUTH_STYLES.forEach(o => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${av.mulut === o.id ? 'active' : ''}`;
-          c.innerHTML = `<span class="opt-preview">${o.icon}</span><span>${o.label}</span>`;
-          c.onclick = () => { av.mulut = o.id; rebuildCharacter(); renderPanelBody(); };
-          optMouth.appendChild(c);
+        addOptionSection(body, 'Bentuk Alis', BROW_STYLES, av.alis, (id) => {
+          av.alis = id; rebuildCharacter(); renderPanelBody();
         });
 
-        // Pipi merona
+        addOptionSection(body, 'Bentuk Hidung', NOSE_STYLES, av.hidung || 'none', (id) => {
+          av.hidung = id; rebuildCharacter(); renderPanelBody();
+        });
+
+        addOptionSection(body, 'Ekspresi Mulut (14 Gaya)', MOUTH_STYLES, av.mulut, (id) => {
+          av.mulut = id; rebuildCharacter(); renderPanelBody();
+        });
+
+        addOptionSection(body, 'Detail Wajah & Masker', FACE_DETAILS, av.detailWajah || 'none', (id) => {
+          av.detailWajah = id; rebuildCharacter(); renderPanelBody();
+        });
+
         const blushBtn = document.createElement('label');
         blushBtn.className = 'toggle-row';
         blushBtn.innerHTML = `<span>Pipi Merona</span><input type="checkbox" ${av.pipi ? 'checked' : ''} />`;
         blushBtn.querySelector('input').onchange = (e) => {
           av.pipi = e.target.checked;
           rebuildCharacter();
+          renderPanelBody();
         };
         body.appendChild(blushBtn);
+
+        if (av.pipi) {
+          addColorSection(body, 'Warna Pipi Merona', ['#fb7185', '#f472b6', '#fb923c', '#ef4444'], av.warnaPipi || '#fb7185', (val, live) => {
+            av.warnaPipi = val; rebuildCharacter(); if (!live) renderPanelBody();
+          });
+        }
       }
 
       else if (editor.activeTab === 'rambut') {
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Gaya Kepala / Hijab</div><div class="opt-grid" id="opt-hair"></div></div>`);
-        const optHair = body.querySelector('#opt-hair');
-        HAIR_STYLES.forEach(o => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${av.rambut === o.id ? 'active' : ''}`;
-          c.innerHTML = `<span>${o.label}</span>`;
-          c.onclick = () => { av.rambut = o.id; rebuildCharacter(); renderPanelBody(); };
-          optHair.appendChild(c);
+        addOptionSection(body, 'Gaya Rambut & Hijab (14 Gaya)', HAIR_STYLES, av.rambut, (id) => {
+          av.rambut = id; rebuildCharacter(); renderPanelBody();
         });
 
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Warna Rambut / Hijab</div><div class="swatch-grid" id="sw-hair"></div></div>`);
-        const swHair = body.querySelector('#sw-hair');
-        HAIR_COLORS.forEach(s => {
-          const b = document.createElement('button');
-          b.className = `swatch ${av.warnaRambut === s.id ? 'active' : ''}`;
-          b.style.background = s.id;
-          b.title = s.name;
-          b.onclick = () => { av.warnaRambut = s.id; rebuildCharacter(); renderPanelBody(); };
-          swHair.appendChild(b);
+        addColorSection(body, 'Warna Rambut / Hijab (+ Bebas)', HAIR_COLORS, av.warnaRambut, (val, live) => {
+          av.warnaRambut = val; rebuildCharacter(); if (!live) renderPanelBody();
         });
 
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Aksesoris Kepala</div><div class="opt-grid" id="opt-kepala"></div></div>`);
-        const optKepala = body.querySelector('#opt-kepala');
-        KEPALA_STYLES.forEach(o => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${(av.kepala || 'none') === o.id ? 'active' : ''}`;
-          c.innerHTML = `<span>${o.label}</span>`;
-          c.onclick = () => { av.kepala = o.id; rebuildCharacter(); renderPanelBody(); };
-          optKepala.appendChild(c);
+        const headScaleRow = document.createElement('div');
+        headScaleRow.className = 'range-row';
+        headScaleRow.innerHTML = `<span>Ukuran Kepala</span><input type="range" min="1.05" max="1.5" step="0.05" value="${av.skalaKepala || 1.3}" /><span>${Number(av.skalaKepala || 1.3).toFixed(2)}x</span>`;
+        headScaleRow.querySelector('input').oninput = (e) => {
+          av.skalaKepala = parseFloat(e.target.value);
+          headScaleRow.lastElementChild.textContent = av.skalaKepala.toFixed(2) + 'x';
+          if (currentChar) currentChar.headGroup.scale.setScalar(av.skalaKepala);
+        };
+        body.appendChild(headScaleRow);
+      }
+
+      else if (editor.activeTab === 'aksesori') {
+        addOptionSection(body, 'Aksesoris Kepala (12 Gaya)', KEPALA_STYLES, av.kepala || 'none', (id) => {
+          av.kepala = id; rebuildCharacter(); renderPanelBody();
         });
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Kacamata</div><div class="opt-grid" id="opt-glass"></div></div>`);
-        const optGlass = body.querySelector('#opt-glass');
-        GLASSES_STYLES.forEach(o => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${av.kacamata === o.id ? 'active' : ''}`;
-          c.innerHTML = `<span>${o.label}</span>`;
-          c.onclick = () => { av.kacamata = o.id; rebuildCharacter(); renderPanelBody(); };
-          optGlass.appendChild(c);
+
+        if (av.kepala && av.kepala !== 'none' && av.kepala !== 'peci' && av.kepala !== 'peci_putih' && av.kepala !== 'blangkon' && av.kepala !== 'mahkota') {
+          addColorSection(body, 'Warna Aksesoris Kepala', CLOTH_SWATCHES, av.warnaKepala || '#dc2626', (val, live) => {
+            av.warnaKepala = val; rebuildCharacter(); if (!live) renderPanelBody();
+          });
+        }
+
+        addOptionSection(body, 'Kacamata (7 Gaya)', GLASSES_STYLES, av.kacamata, (id) => {
+          av.kacamata = id; rebuildCharacter(); renderPanelBody();
+        });
+
+        addOptionSection(body, 'Aksesoris Badan / Tas', BODY_ACCESSORIES, av.aksesorisBadan || 'none', (id) => {
+          av.aksesorisBadan = id; rebuildCharacter(); renderPanelBody();
+        });
+
+        if (av.aksesorisBadan && av.aksesorisBadan !== 'none') {
+          addColorSection(body, 'Warna Tas / Selempang / Jubah', CLOTH_SWATCHES, av.warnaTas || '#1e293b', (val, live) => {
+            av.warnaTas = val; rebuildCharacter(); if (!live) renderPanelBody();
+          });
+        }
+
+        addOptionSection(body, 'Barang di Tangan (10 Item)', ITEMS, editor.item, (id) => {
+          editor.item = id; rebuildCharacter(); renderPanelBody();
         });
       }
 
       else if (editor.activeTab === 'gaya') {
         const uMap = editor.role === 'teacher' ? TEACHER_UNIFORMS : STUDENT_UNIFORMS;
-        body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Seragam ${editor.role === 'teacher' ? 'Guru' : 'Siswa'}</div><div class="opt-grid" id="opt-uni"></div></div>`);
-        const optUni = body.querySelector('#opt-uni');
-        Object.entries(uMap).forEach(([id, info]) => {
-          const c = document.createElement('button');
-          c.className = `opt-card ${editor.uniform === id ? 'active' : ''}`;
-          c.innerHTML = `<span>${info.label}</span>`;
-          c.onclick = () => { editor.uniform = id; rebuildCharacter(); renderPanelBody(); };
-          optUni.appendChild(c);
+        const uniList = Object.entries(uMap).map(([id, info]) => ({ id, label: info.label }));
+        addOptionSection(body, `Template Seragam ${editor.role === 'teacher' ? 'Guru' : 'Siswa'}`, uniList, editor.uniform, (id) => {
+          editor.uniform = id;
+          av.warnaBaju = '';
+          av.warnaCelana = '';
+          rebuildCharacter();
+          renderPanelBody();
         });
 
-        if (editor.role === 'student') {
-          body.insertAdjacentHTML('beforeend', `<div><div class="sec-title">Bawaan di Tangan</div><div class="opt-grid" id="opt-item"></div></div>`);
-          const optItem = body.querySelector('#opt-item');
-          ITEMS.forEach(o => {
-            const c = document.createElement('button');
-            c.className = `opt-card ${editor.item === o.id ? 'active' : ''}`;
-            c.innerHTML = `<span>${o.label}</span>`;
-            c.onclick = () => { editor.item = o.id; rebuildCharacter(); renderPanelBody(); };
-            optItem.appendChild(c);
-          });
-        }
+        addOptionSection(body, 'Motif & Model Baju', CLOTH_PATTERNS, av.motifBaju || 'auto', (id) => {
+          av.motifBaju = id; rebuildCharacter(); renderPanelBody();
+        });
+
+        const curUni = uMap[editor.uniform] || Object.values(uMap)[0];
+        const defShirt = '#' + curUni.shirt.toString(16).padStart(6, '0');
+        const defPants = '#' + curUni.pants.toString(16).padStart(6, '0');
+
+        addColorSection(
+          body,
+          'Custom Warna Baju / Atasan',
+          CLOTH_SWATCHES,
+          av.warnaBaju || defShirt,
+          (val, live) => { av.warnaBaju = val; rebuildCharacter(); if (!live) renderPanelBody(); },
+          av.warnaBaju ? 'Reset' : null,
+          () => { av.warnaBaju = ''; rebuildCharacter(); renderPanelBody(); }
+        );
+
+        addColorSection(
+          body,
+          'Custom Warna Celana / Rok',
+          CLOTH_SWATCHES,
+          av.warnaCelana || defPants,
+          (val, live) => { av.warnaCelana = val; rebuildCharacter(); if (!live) renderPanelBody(); },
+          av.warnaCelana ? 'Reset' : null,
+          () => { av.warnaCelana = ''; rebuildCharacter(); renderPanelBody(); }
+        );
+
+        addColorSection(
+          body,
+          'Warna Sepatu',
+          ['#0f172a', '#ffffff', '#dc2626', '#2563eb', '#78350f', '#ec4899'],
+          av.warnaSepatu || '#0f172a',
+          (val, live) => { av.warnaSepatu = val; rebuildCharacter(); if (!live) renderPanelBody(); }
+        );
       }
 
       else if (editor.activeTab === 'data') {
         const payload = buildSavePayload();
         body.innerHTML = `
           <div>
-            <div class="sec-title">Data Ringan yang Disimpan ke Sel Sheet</div>
+            <div class="sec-head">
+              <div class="sec-title">Data JSON yang Disimpan ke Sheet</div>
+              <button class="mini-reset" id="btn-copy-json">Salin JSON</button>
+            </div>
             <div class="json-box">${JSON.stringify(payload, null, 2)}</div>
           </div>
-          <div style="font-size:12px;color:#475569;line-height:1.5;">
-            Saat tombol <b>Simpan ke Sheet</b> diklik, JSON kecil ini dikirim ke Google Apps Script (<code>action: "simpan_avatar"</code>) lalu disimpan ke kolom <code>avatar</code> milik karakter yang dipilih. Peta 3D akan otomatis memperbarui wajah karakter tersebut.
+          <div style="font-size:12px;color:#475569;line-height:1.55;">
+            Saat tombol <b>Simpan</b> diklik, JSON ringan ini dikirim ke Google Apps Script (<code>action: "simpan_avatar"</code>) lalu disimpan ke kolom <code>avatar</code> milik karakter yang dipilih.<br><br>
+            Semua properti custom (warna bebas, masker, gaya rambut/hijab, aksesoris, dan seragam) otomatis ikut tersimpan.
           </div>
         `;
+        body.querySelector('#btn-copy-json').onclick = () => {
+          navigator.clipboard?.writeText(JSON.stringify(payload, null, 2));
+          document.getElementById('save-status').textContent = '📋 JSON berhasil disalin ke clipboard!';
+        };
       }
     }
 
@@ -1202,8 +1491,45 @@
     }
 
     // ==========================================
-    // 9. AKSI TOMBOL, KAMERA & SIMPAN
+    // 10. PRESET CEPAT, KAMERA, LATAR, SNAPSHOT & SIMPAN
     // ==========================================
+    const QUICK_PRESETS = {
+      ceria: {
+        roleCheck: false,
+        uniform: 'merah_putih', item: 'book',
+        av: { mata: 'binar', alis: 'ramah', mulut: 'ketawa', pipi: true, rambut: 'belah', warnaRambut: '#1e1b4b', kepala: 'topi', warnaKepala: '#dc2626', kacamata: 'none', aksesorisBadan: 'ransel', detailWajah: 'none', warnaBaju: '', warnaCelana: '' }
+      },
+      hijab_mutu: {
+        uniform: 'batik_hijau', item: 'book',
+        av: { mata: 'imut', alis: 'ramah', mulut: 'senyum', pipi: true, rambut: 'hijab', warnaRambut: '#f8fafc', kepala: 'pita', warnaKepala: '#16a34a', kacamata: 'bulat', aksesorisBadan: 'ransel', detailWajah: 'none', warnaBaju: '', warnaCelana: '' }
+      },
+      juara: {
+        uniform: 'lomba_biru', item: 'trophy',
+        av: { mata: 'bintang', alis: 'serius', mulut: 'nyengir', pipi: true, rambut: 'jabrik', warnaRambut: '#3f2305', kepala: 'mahkota', kacamata: 'none', aksesorisBadan: 'selempang', warnaTas: '#facc15', detailWajah: 'none', warnaBaju: '', warnaCelana: '' }
+      },
+      atlet: {
+        uniform: 'olahraga', item: 'ball',
+        av: { mata: 'semangat', alis: 'tebal', mulut: 'melet', pipi: false, rambut: 'pendek', warnaRambut: '#0f172a', kepala: 'bando', warnaKepala: '#f97316', kacamata: 'none', aksesorisBadan: 'none', detailWajah: 'plester_hidung', warnaBaju: '', warnaCelana: '' }
+      },
+      guru_ramah: {
+        uniform: 'khaki', item: 'tablet',
+        av: { mata: 'tekun', alis: 'ramah', mulut: 'kumis', pipi: false, rambut: 'belah', warnaRambut: '#1e1b4b', kepala: 'peci', kacamata: 'setengah', aksesorisBadan: 'none', detailWajah: 'none', warnaBaju: '', warnaCelana: '' }
+      }
+    };
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.onclick = () => {
+        const pre = QUICK_PRESETS[btn.dataset.preset];
+        if (!pre) return;
+        const uMap = editor.role === 'teacher' ? TEACHER_UNIFORMS : STUDENT_UNIFORMS;
+        editor.uniform = uMap[pre.uniform] ? pre.uniform : Object.keys(uMap)[0];
+        editor.item = pre.item;
+        editor.avatar = { ...editor.avatar, ...pre.av };
+        rebuildCharacter();
+        renderPanelBody();
+      };
+    });
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1215,6 +1541,7 @@
 
     const CAM_TARGETS = {
       face: { pos: new THREE.Vector3(0.45, 1.78, 1.85), tgt: new THREE.Vector3(0, 1.62, 0) },
+      half: { pos: new THREE.Vector3(0.65, 1.48, 2.75), tgt: new THREE.Vector3(0, 1.32, 0) },
       full: { pos: new THREE.Vector3(0.95, 1.5, 3.9), tgt: new THREE.Vector3(0, 1.12, 0) }
     };
     let camAnim = null;
@@ -1236,16 +1563,59 @@
       };
     });
 
+    document.querySelectorAll('.bg-dot').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.bg-dot').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const sw = document.getElementById('stage-wrap');
+        sw.className = btn.dataset.bg;
+      };
+    });
+
+    document.getElementById('btn-snap').onclick = () => {
+      renderer.render(scene, camera);
+      const link = document.createElement('a');
+      const p = editor.people.find(x => x.key === editor.selectedPersonKey);
+      const safeName = (p ? p.id : 'avatar-sd-mutu').replace(/[^a-z0-9_-]/gi, '_');
+      link.download = `avatar-${safeName}.png`;
+      link.href = renderer.domElement.toDataURL('image/png');
+      link.click();
+      document.getElementById('save-status').textContent = '📸 Foto PNG karakter berhasil diunduh!';
+    };
+
     document.getElementById('btn-rand').onclick = () => {
       const pick = arr => arr[Math.floor(Math.random() * arr.length)].id;
+      const pickHex = arr => arr[Math.floor(Math.random() * arr.length)];
       editor.avatar.kulit = pick(SKIN_TONES);
       editor.avatar.mata = pick(EYE_STYLES);
+      editor.avatar.warnaMata = pick(EYE_COLORS);
       editor.avatar.alis = pick(BROW_STYLES);
+      editor.avatar.hidung = pick(NOSE_STYLES);
       editor.avatar.mulut = pick(MOUTH_STYLES);
+      editor.avatar.detailWajah = Math.random() > 0.6 ? pick(FACE_DETAILS) : 'none';
       editor.avatar.rambut = pick(HAIR_STYLES);
       editor.avatar.warnaRambut = pick(HAIR_COLORS);
-      editor.avatar.kacamata = pick(GLASSES_STYLES);
-      editor.avatar.pipi = Math.random() > 0.3;
+      editor.avatar.kacamata = Math.random() > 0.5 ? pick(GLASSES_STYLES) : 'none';
+      editor.avatar.kepala = Math.random() > 0.45 ? pick(KEPALA_STYLES) : 'none';
+      editor.avatar.warnaKepala = pickHex(CLOTH_SWATCHES);
+      editor.avatar.aksesorisBadan = pick(BODY_ACCESSORIES);
+      editor.avatar.warnaTas = pickHex(CLOTH_SWATCHES);
+      editor.avatar.pipi = Math.random() > 0.25;
+      editor.item = pick(ITEMS);
+      rebuildCharacter();
+      renderPanelBody();
+    };
+
+    document.getElementById('btn-reset').onclick = () => {
+      const p = editor.people.find(x => x.key === editor.selectedPersonKey);
+      editor.uniform = editor.role === 'teacher' ? 'khaki' : 'merah_putih';
+      editor.item = editor.role === 'teacher' ? 'none' : 'book';
+      editor.avatar = {
+        ...DEFAULT_AVATAR,
+        rambut: p?.jk === 'P' ? 'hijab' : 'belah',
+        warnaRambut: p?.jk === 'P' ? '#f8fafc' : '#1e1b4b',
+        aksesorisBadan: editor.role === 'teacher' ? 'none' : 'ransel'
+      };
       rebuildCharacter();
       renderPanelBody();
     };
@@ -1277,14 +1647,14 @@
         status.textContent = '✅ Tersimpan ke Sheet! Peta 3D akan ikut berubah.';
       } catch (err) {
         status.style.color = '#d97706';
-        status.textContent = '💾 Disimpan di cache lokal (tambahkan action simpan_avatar di Apps Script).';
+        status.textContent = '💾 Disimpan di cache lokal (siap disinkronkan ke Apps Script).';
       } finally {
         btn.disabled = false;
       }
     };
 
     // ==========================================
-    // 10. ANIMASI POSE & RENDER LOOP
+    // 11. ANIMASI POSE & RENDER LOOP
     // ==========================================
     const clock = new THREE.Clock();
 
@@ -1303,23 +1673,36 @@
         const c = currentChar;
         const rate = Math.min(1, dt * 8);
 
-        let lArmX = 0, lArmZ = 0, rArmX = 0, rArmZ = 0, bobY = 0;
+        let lArmX = 0, lArmZ = 0, rArmX = 0, rArmZ = 0;
+        let lLegX = 0, rLegX = 0, bobY = 0, headRotY = 0, headRotZ = 0;
 
         if (editor.pose === 'wave') {
           rArmZ = 2.35 + Math.sin(t * 10) * 0.35;
           bobY = Math.abs(Math.sin(t * 5)) * 0.04;
+          headRotZ = 0.06;
         } else if (editor.pose === 'cheer') {
           lArmZ = -2.3 + Math.sin(t * 9) * 0.3;
           rArmZ = 2.3 - Math.sin(t * 9) * 0.3;
           bobY = Math.abs(Math.sin(t * 7)) * 0.14;
         } else if (editor.pose === 'salute') {
-          lArmX = -2.35;
-          lArmZ = 0.42;
+          rArmX = -2.2;
+          rArmZ = -0.38;
+        } else if (editor.pose === 'think') {
+          rArmX = -1.6;
+          rArmZ = -0.45;
+          headRotZ = -0.14;
+          headRotY = Math.sin(t * 1.2) * 0.06;
+        } else if (editor.pose === 'walk') {
+          const swing = Math.sin(t * 6.5) * 0.6;
+          lArmX = swing;
+          rArmX = -swing;
+          lLegX = -swing * 0.85;
+          rLegX = swing * 0.85;
+          bobY = Math.abs(Math.sin(t * 6.5)) * 0.06;
         } else {
-          // Idle napas halus
           lArmZ = -0.06 - Math.sin(t * 2) * 0.03;
           rArmZ = 0.06 + Math.sin(t * 2) * 0.03;
-          c.headGroup.rotation.y = Math.sin(t * 1.1) * 0.08;
+          headRotY = Math.sin(t * 1.1) * 0.08;
         }
 
         c.bodyRoot.position.y = THREE.MathUtils.lerp(c.bodyRoot.position.y, bobY, rate);
@@ -1327,6 +1710,10 @@
         c.leftArm.rotation.z = THREE.MathUtils.lerp(c.leftArm.rotation.z, lArmZ, rate);
         c.rightArm.rotation.x = THREE.MathUtils.lerp(c.rightArm.rotation.x, rArmX, rate);
         c.rightArm.rotation.z = THREE.MathUtils.lerp(c.rightArm.rotation.z, rArmZ, rate);
+        c.leftLeg.rotation.x = THREE.MathUtils.lerp(c.leftLeg.rotation.x, lLegX, rate);
+        c.rightLeg.rotation.x = THREE.MathUtils.lerp(c.rightLeg.rotation.x, rLegX, rate);
+        c.headGroup.rotation.y = THREE.MathUtils.lerp(c.headGroup.rotation.y, headRotY, rate);
+        c.headGroup.rotation.z = THREE.MathUtils.lerp(c.headGroup.rotation.z, headRotZ, rate);
       }
 
       controls.update();
