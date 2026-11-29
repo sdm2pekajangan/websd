@@ -2714,7 +2714,7 @@
       const uBadge = role === 'student'
         ? resolveUniformInfo(details.uniform).badge
         : (role === 'teacher' && (details.acc === 'hijab' || details.acc === 'hijab_glasses') ? 'Ibu' : '');
-      const badgeTxt = uBadge ? `[${uBadge}] ` : '';
+      const badgeTxt = '';   // label polos: tanpa tag seragam atau [Ibu]/[Bapak]
       const labelEl = document.createElement('div');
       labelEl.className = 'char-tag';
       labelEl.innerHTML = `<div class="char-bubble" style="display:none"></div><div class="char-name">${SVG_ICONS[catalog.miniIcon]} <span>${badgeTxt}${name}</span></div>`;
@@ -3618,8 +3618,8 @@
         const u = resolveUniformInfo(ch.details.uniform);
         const accMap = { hat: 'Topi Sekolah', hijab: 'Berhijab (Wajah Terbuka)', glasses: 'Berkacamata', none: 'Standar' };
         const itemMap = { book: 'Buku Pelajaran', ball: 'Bola Basket', bottle: 'Botol Minum', none: 'Tidak ada' };
-        document.getElementById('ins-role').textContent = `Siswa ${u.label}`;
-        document.getElementById('ins-acc').textContent = accMap[ch.details.acc] || 'Standar';
+        document.getElementById('ins-role').textContent = `Kelas ${ch.kelas || '-'} • Jilid ${ch.jilid || '-'}`;
+        document.getElementById('ins-acc').textContent = `Hafalan: ${ch.hafalan || 'belum diisi'}`;
         document.getElementById('ins-item').textContent = itemMap[ch.details.item] || 'Tidak ada';
       } else if (ch.role === 'teacher') {
         const tInfo = TEACHER_STYLE_CATALOG[ch.details.uniform || 'teal'];
@@ -4781,13 +4781,13 @@
       if (state.activityMode === 'free') {
         for (let i = 0; i < state.characters.length; i++) {
           const a = state.characters[i];
-          if (a.soloAction || a.greetCooldown > 0 || a.state === 'wave' || a.kelasFase) continue;
+          if (a.soloAction || a.greetCooldown > 0 || a.state === 'wave' || a.tugas) continue;
 
           const nearby = [];
           for (let j = 0; j < state.characters.length; j++) {
             if (i === j) continue;
             const b = state.characters[j];
-            if (b.soloAction || b.greetCooldown > 0 || b.state === 'wave' || b.kelasFase) continue;
+            if (b.soloAction || b.greetCooldown > 0 || b.state === 'wave' || b.tugas) continue;
             if (Math.hypot(a.x - b.x, a.z - b.z) < 2.6) {
               nearby.push(b);
             }
@@ -4802,10 +4802,7 @@
       if (state.activityMode === 'thanks' && clock.elapsedTime > state.thanksUntil) setActivityMode('free');
       turUpdate(dt);
       for (const ch of state.characters) {
-        if (ch.setor !== 'tidak' && urusKelas(ch, dt, elapsed)) {
-          if (state.showLabels && ch.mesh.visible) aturLabelKarakter(ch);
-          continue;
-        }
+        if (urusTugas(ch, dt, elapsed)) continue;
         if (ch.linked && !ch.mesh.visible) continue; // karakter tersembunyi (mis. murid tidak hadir) tidak perlu dianimasikan
         ch.stateTimer -= dt;
         if (ch.greetCooldown > 0) ch.greetCooldown -= dt;
@@ -5085,7 +5082,7 @@
       POLL_DETIK: 60,       // memuat ulang data sheet tiap N detik
       SIMULASI_DETIK: 7     // kecepatan mode demo
     };
-    const KELAS_BANGUNAN = { 1: 'b_north_1', 2: 'b_north_2', 3: 'b_north_3', 4: 'b_west_north', 5: 'b_2f_base', 6: 'b_1795440180955_mhnr' };
+    const KELAS_BANGUNAN = { 1: 'b_north_1', 2: 'b_north_2', 3: 'b_north_3', 4: 'b_1795787152841_f7xf', 5: 'b_west_north', 6: 'b_1795440180955_mhnr' };
     const ABSEN_WARNA = { H: 0x22c55e, D: 0xa855f7, I: 0xf59e0b, S: 0x3b82f6, A: 0xef4444 };
     const WARNA_BELUM = 0x64748b;
     const IKON_BINTANG = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="#facc15" stroke="#b45309" stroke-width="1" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>';
@@ -5268,34 +5265,41 @@
       return pickRandomWalkPoint(ch.x, ch.z);
     }
 
-    // ===== JADWAL KELAS =====
-    // Saat jam kelas, murid berjalan ke pintu kelasnya lalu memudar (hilang) dan berada di dalam kelas.
-    // Guru berkeliling di sekitar kantor, sesekali masuk kelas lalu keluar lagi.
-    const SESI_KELAS = [{ mulai: '07:30', selesai: '10:30' }];   // ubah sesuai jadwal sekolah (zona waktu Jakarta)
-    const KANTOR_PUSAT = { x: 4, z: 13 }, KANTOR_R = 3.5;        // area kantor guru (perkiraan, ubah sesuai denah)
-    const FADE_KELAS = 0.2;                                      // detik, sesuai token motion 200ms
-    let kelasPaksa = null;                                       // uji coba: ?kelas=1 (paksa jam kelas) / ?kelas=0
-    try {
-      const q = new URLSearchParams(location.search).get('kelas');
-      if (q === '1') kelasPaksa = true; else if (q === '0') kelasPaksa = false;
-    } catch (e) { /* abaikan */ }
+    // ===== JADWAL HARIAN & RUTE KARAKTER =====
+    // Jam sekolah (zona Jakarta). Murid: di kelas saat jam kelas; saat istirahat berkeliling sekolah
+    // berlawanan jarum jam, lalu kembali ke kelas. Guru kelas: gerbang > kantor > kelas > kantor > gerbang.
+    // Guru non kelas: dari gerbang ke sekitar tiang bendera. Pak Fatur: keliling acak, menyapa murid.
+    const JAM_KELAS = [{ mulai: '07:30', selesai: '09:30' }, { mulai: '09:45', selesai: '10:30' }];
+    const JAM_ISTIRAHAT = [{ mulai: '09:30', selesai: '09:45' }];
+    const KANTOR_PUSAT = { x: -9, z: 26 }, KANTOR_R = 3;          // perkiraan: area kantor di depan gedung 2 lantai
+    const TITIK_BENDERA = { x: -5.6, z: -23.1 }, BENDERA_R = 4.5; // tiang bendera dari denah
+    const FADE_KELAS = 0.2;                                       // detik (token motion 200ms)
+    const POSE_DUDUK = { bodyY: -0.3, lLegX: -1.45, rLegX: -1.45 };
+    const POSE_BUNGKUK = { upperX: 0.75, headX: 0.25 };
+    let kelasPaksa = null;                                        // uji coba: ?jam=kelas | istirahat | pulang
+    try { kelasPaksa = new URLSearchParams(location.search).get('jam'); } catch (e) { /* abaikan */ }
 
-    function sedangJamKelas() {
-      if (kelasPaksa !== null) return kelasPaksa;
+    function menitSekarangJakarta() {
       try {
         const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-        const m = (+p.find(x => x.type === 'hour').value) * 60 + (+p.find(x => x.type === 'minute').value);
-        return SESI_KELAS.some(s => {
-          const [h1, m1] = s.mulai.split(':').map(Number), [h2, m2] = s.selesai.split(':').map(Number);
-          return m >= h1 * 60 + m1 && m < h2 * 60 + m2;
-        });
-      } catch (e) { return false; }
+        return (+p.find(x => x.type === 'hour').value) * 60 + (+p.find(x => x.type === 'minute').value);
+      } catch (e) { return -1; }
+    }
+    function faseJam() {
+      if (kelasPaksa) return kelasPaksa;
+      const m = menitSekarangJakarta();
+      const dalam = list => list.some(s => {
+        const [h1, m1] = s.mulai.split(':').map(Number), [h2, m2] = s.selesai.split(':').map(Number);
+        return m >= h1 * 60 + m1 && m < h2 * 60 + m2;
+      });
+      if (dalam(JAM_KELAS)) return 'kelas';
+      if (dalam(JAM_ISTIRAHAT)) return 'istirahat';
+      return 'pulang';
     }
 
-    // Titik pintu depan bangunan kelas (di luar dinding depan, mengikuti rotasi bangunan)
+    // Titik pintu depan bangunan kelas (di luar dinding depan; mundur sampai tidak menabrak bangunan)
     function pintuRuang(b) {
       const r = b.rotation || 0;
-      // Mulai dari dinding depan, mundur keluar sampai titik tidak menabrak bangunan
       for (let d = 2.0; d <= 6; d += 0.5) {
         const x = b.x + Math.sin(r) * d, z = b.z + Math.cos(r) * d;
         if (!isPointBlocked(x, z, 0.4)) return { x, z };
@@ -5304,16 +5308,39 @@
     }
     function bangunanRuang(id) { return state.buildings.find(q => q.id === id) || null; }
 
-    function titikKantor() {
+    function titikAcak(pusat, R) {
       for (let k = 0; k < 12; k++) {
-        const a = Math.random() * Math.PI * 2, rr = KANTOR_R * Math.sqrt(Math.random());
-        const x = KANTOR_PUSAT.x + Math.cos(a) * rr, z = KANTOR_PUSAT.z + Math.sin(a) * rr;
+        const a = Math.random() * Math.PI * 2, rr = R * Math.sqrt(Math.random());
+        const x = pusat.x + Math.cos(a) * rr, z = pusat.z + Math.sin(a) * rr;
         if (!isPointBlocked(x, z, 0.5)) return { x, z };
       }
-      return { x: KANTOR_PUSAT.x, z: KANTOR_PUSAT.z };
+      return { x: pusat.x, z: pusat.z };
+    }
+    const titikKantor = () => titikAcak(KANTOR_PUSAT, KANTOR_R);
+    const titikBendera = () => titikAcak(TITIK_BENDERA, BENDERA_R);
+
+    // Jalur keliling sekolah: lingkaran, urutan indeks naik = berlawanan jarum jam (utara di atas)
+    function bangunCincin() {
+      // Cari lingkaran terbesar yang sebagian besar titiknya bebas (tidak menabrak gedung / keluar pulau)
+      let terbaik = [], skor = -1;
+      for (const R of [22, 20, 18, 16, 14, 12, 10, 26, 30]) {
+        const pts = [];
+        for (let i = 0; i < 36; i++) {
+          const th = -(i / 36) * Math.PI * 2;
+          const x = Math.cos(th) * R, z = Math.sin(th) * R;
+          if (!isPointBlocked(x, z, 0.45)) pts.push({ x, z });
+        }
+        if (pts.length > skor && pts.length >= 14) { skor = pts.length; terbaik = pts; }
+        if (pts.length >= 30) break;
+      }
+      return terbaik;
+    }
+    function indeksTerdekat(pts, x, z) {
+      let best = 0, bd = Infinity;
+      pts.forEach((p, i) => { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = i; } });
+      return best;
     }
 
-    // Siapkan material agar bisa dibuat transparan (sekali per karakter)
     function siapkanFadeKarakter(ch) {
       if (ch.fadeSiap) return;
       ch.fadeSiap = true;
@@ -5340,93 +5367,186 @@
         ch.labelEl.style.opacity = '0';
       }
     }
+    function resetPoseKarakter(ch, dt) {
+      if (!ch.poseAktif) return;
+      lerpPose(ch, {}, Math.min(1, dt * 10));
+      if (Math.abs(ch.parts.upperBody.rotation.x) < 0.02 && Math.abs(ch.parts.leftLeg.rotation.x) < 0.02) ch.poseAktif = false;
+    }
 
-    // Mengatur murid & guru pada jam kelas. Mengembalikan true jika karakter sedang diatur jadwal kelas.
-    // Fase: undefined (bebas) -> ke_pintu -> menghilang -> di_dalam -> muncul -> bebas
-    function urusKelas(ch, dt, elapsed) {
-      if (ch.role !== 'student' && ch.role !== 'teacher') return false;
-      if (ch.setor === 'tidak') return false;             // tidak hadir: tetap di rumah
-      const sesi = sedangJamKelas();
-      const d = ch.dunia || {};
-
-      // Mulai menuju kelas
-      if (!ch.kelasFase) {
-        if (!sesi) return false;
-        let b = null;
-        if (ch.role === 'student') {
-          b = bangunanRuang(KELAS_BANGUNAN[ch.kelas]);
-        } else {
-          // Guru: sekitar 1 kali per 25 detik masuk kelas secara acak, selebihnya di kantor
-          if (Math.random() > dt / 25) return false;
-          const ids = [1, 2, 3, 4, 5, 6].map(n => KELAS_BANGUNAN[n]);
-          b = bangunanRuang(ids[Math.floor(Math.random() * ids.length)]);
+    // ---- Perencana rute: mengembalikan daftar langkah baru ----
+    function rencanaMurid(ch, fase) {
+      const b = bangunanRuang(KELAS_BANGUNAN[ch.kelas]);
+      if (ch.setor === 'tidak' || !b) return [{ tipe: 'tunggu', detik: 10 }];
+      const pintu = pintuRuang(b);
+      const langkah = [];
+      if (fase === 'istirahat') {
+        if (ch.tersembunyi) langkah.push({ tipe: 'muncul', x: pintu.x, z: pintu.z });
+        const ring = bangunCincin();
+        if (ring.length) {
+          const i0 = indeksTerdekat(ring, ch.x, ch.z);
+          for (let k = 0; k < ring.length; k++) {
+            const p = ring[(i0 + k) % ring.length];
+            langkah.push({ tipe: 'jalan', x: p.x, z: p.z });
+          }
         }
-        if (!b) return false;
-        ch.kelasRuang = b.id;
-        ch.kelasFase = 'ke_pintu';
+        return langkah;
       }
+      // kelas & pulang: masuk ke kelas lalu tidak terlihat
+      if (!ch.tersembunyi) langkah.push({ tipe: 'jalan', x: pintu.x, z: pintu.z, kecepatan: 2.2 }, { tipe: 'hilang' });
+      langkah.push({ tipe: 'tunggu', detik: 5 });
+      return langkah;
+    }
 
-      if (ch.kelasFase === 'ke_pintu') {
-        const b = bangunanRuang(ch.kelasRuang);
-        if (!sesi || !b) { ch.kelasFase = undefined; return false; }
-        const p = pintuRuang(b);
-        moveCharacterToward(ch, p.x, p.z, ch.baseSpeed * 2.2, dt, elapsed);
-        if (Math.hypot(p.x - ch.x, p.z - ch.z) < 0.35) {
+    function rencanaGuruNonKelas() {
+      const t = titikBendera();
+      return [{ tipe: 'jalan', x: t.x, z: t.z, kecepatan: 1.3 }, { tipe: 'tunggu', detik: 4 + Math.random() * 5 }];
+    }
+
+    function rencanaGuruKelas(ch) {
+      const b = KELAS_BANGUNAN[ch.wali] ? bangunanRuang(KELAS_BANGUNAN[ch.wali]) : null;
+      if (!b) return rencanaGuruNonKelas();
+      const pintu = pintuRuang(b), kantor = titikKantor();
+      return [
+        { tipe: 'jalan', x: GERBANG_PUSAT.x, z: GERBANG_PUSAT.z, kecepatan: 1.3 }, { tipe: 'tunggu', detik: 2 + Math.random() * 3 },
+        { tipe: 'jalan', x: kantor.x, z: kantor.z, kecepatan: 1.3 }, { tipe: 'tunggu', detik: 2 },
+        { tipe: 'jalan', x: pintu.x, z: pintu.z, kecepatan: 1.5 }, { tipe: 'hilang' },
+        { tipe: 'tunggu', detik: 20 + Math.random() * 20 },
+        { tipe: 'muncul', x: pintu.x, z: pintu.z },
+        { tipe: 'jalan', x: kantor.x, z: kantor.z, kecepatan: 1.3 }, { tipe: 'tunggu', detik: 3 },
+        { tipe: 'jalan', x: GERBANG_PUSAT.x, z: GERBANG_PUSAT.z, kecepatan: 1.3 }, { tipe: 'tunggu', detik: 6 + Math.random() * 6 }
+      ];
+    }
+
+    // Pak Fatur: keliling berlawanan jarum jam, berhenti sebentar dekat objek, kadang duduk di bawah pohon,
+    // kadang membungkuk melihat batas peta.
+    function rencanaFatur(ch) {
+      const ring = bangunCincin();
+      if (!ring.length) return [{ tipe: 'tunggu', detik: 3 }];
+      const r = Math.random();
+      if (r < 0.06) {
+        const pohon = state.buildings.filter(b => b.type && b.type.startsWith('tree_'))
+          .sort((p, q) => Math.hypot(p.x - ch.x, p.z - ch.z) - Math.hypot(q.x - ch.x, q.z - ch.z))[0];
+        if (pohon) {
+          const dx = ch.x - pohon.x, dz = ch.z - pohon.z, len = Math.hypot(dx, dz) || 1;
+          const tx = pohon.x + (dx / len) * 1.6, tz = pohon.z + (dz / len) * 1.6;
+          return [{ tipe: 'jalan', x: tx, z: tz, kecepatan: 1.1 }, { tipe: 'duduk', detik: 6 + Math.random() * 4 }];
+        }
+      }
+      if (r < 0.10) {
+        const a = Math.random() * Math.PI * 2, R = ISLAND_LIMIT * 0.85;
+        return [{ tipe: 'jalan', x: Math.cos(a) * R, z: Math.sin(a) * R, kecepatan: 1.1 }, { tipe: 'bungkuk', detik: 4 + Math.random() * 3 }];
+      }
+      const i = (indeksTerdekat(ring, ch.x, ch.z) + 1) % ring.length;
+      const p = ring[i];
+      const langkah = [{ tipe: 'jalan', x: p.x, z: p.z, kecepatan: 1.1 }];
+      const dekatObjek = state.buildings.some(b => b.type && !b.type.startsWith('road') && Math.hypot(b.x - p.x, b.z - p.z) < 4);
+      if (dekatObjek) langkah.push({ tipe: 'tunggu', detik: 2 + Math.random() * 2 });
+      return langkah;
+    }
+
+    function cekSapaMurid(ch) {
+      if (ch.sapaCd > 0 || !ch.mesh.visible) return;
+      const dekat = state.characters.find(o => o !== ch && o.role === 'student' && o.mesh.visible && o.linked
+        && Math.hypot(o.x - ch.x, o.z - ch.z) < 2.2 && !(o.sapaDari > 0));
+      if (!dekat) return;
+      triggerChatBubble(ch, `Pagi, ${dekat.name.split(' ')[0]}!`);
+      triggerChatBubble(dekat, 'Pagi, Pak Fatur!');
+      ch.sapaCd = 9;
+      dekat.sapaDari = 9;
+    }
+
+    // ---- Eksekusi langkah. Mengembalikan true jika langkah selesai ----
+    function jalankanLangkah(ch, s, dt, elapsed) {
+      s.t = (s.t || 0) + dt;
+      switch (s.tipe) {
+        case 'jalan': {
+          resetPoseKarakter(ch, dt);
+          moveCharacterToward(ch, s.x, s.z, (s.kecepatan || ch.baseSpeed) * 1.15, dt, elapsed);
+          if (Math.hypot(s.x - ch.x, s.z - ch.z) < 0.35) return true;
+          // pengaman: bila tidak bergerak 3 detik (terhalang), lewati langkah ini
+          s.cek = (s.cek || 0) + dt;
+          if (s.cek >= 3) {
+            if (s.px !== undefined && Math.hypot(ch.x - s.px, ch.z - s.pz) < 0.15) return true;
+            s.px = ch.x; s.pz = ch.z; s.cek = 0;
+          }
+          return s.t > 40;
+        }
+        case 'tunggu':
+          ch.state = 'idle';
+          return s.t >= s.detik;
+        case 'hilang': {
+          if (ch.tersembunyi) return true;
           siapkanFadeKarakter(ch);
-          ch.kelasSisaCincin = !!(d.cincin && d.cincin.visible);
-          if (d.cincin) d.cincin.visible = false;
-          ch.fadeT = 0;
-          ch.kelasFase = 'menghilang';
-        }
-        return true;
-      }
-
-      if (ch.kelasFase === 'menghilang') {
-        ch.fadeT += dt;
-        const a = Math.max(0, 1 - ch.fadeT / FADE_KELAS);
-        setTransparansiKarakter(ch, a);
-        if (a <= 0) {
+          const a = Math.max(0, 1 - s.t / FADE_KELAS);
+          setTransparansiKarakter(ch, a);
+          if (a > 0) return false;
           ch.mesh.visible = false;
           ch.labelEl.style.display = 'none';
-          ch.kelasFase = 'di_dalam';
-          ch.dalamTimer = 20 + Math.random() * 25;     // guru: lama di dalam kelas
+          ch.tersembunyi = true;
+          return true;
         }
-        return true;
+        case 'muncul': {
+          if (!ch.tersembunyi && s.t > FADE_KELAS) return true;
+          if (s.t === dt || !s.mulai) {
+            s.mulai = true;
+            ch.x = s.x; ch.z = s.z;
+            ch.mesh.position.set(ch.x, 0, ch.z);
+            ch.mesh.visible = true;
+            ch.labelEl.style.display = '';
+            ch.tersembunyi = false;
+            setTransparansiKarakter(ch, 0);
+          }
+          const a = Math.min(1, s.t / FADE_KELAS);
+          setTransparansiKarakter(ch, a);
+          return a >= 1;
+        }
+        case 'duduk':
+          ch.poseAktif = true; ch.state = 'idle';
+          lerpPose(ch, POSE_DUDUK, Math.min(1, dt * 6));
+          return s.t >= s.detik;
+        case 'bungkuk':
+          ch.poseAktif = true; ch.state = 'idle';
+          lerpPose(ch, POSE_BUNGKUK, Math.min(1, dt * 6));
+          return s.t >= s.detik;
       }
+      return true;
+    }
 
-      if (ch.kelasFase === 'di_dalam') {
-        if (ch.role === 'teacher') ch.dalamTimer -= dt;
-        if (!sesi || (ch.role === 'teacher' && ch.dalamTimer <= 0)) {
-          const b = bangunanRuang(ch.kelasRuang);
-          if (!b) { ch.kelasFase = undefined; ch.mesh.visible = true; setTransparansiKarakter(ch, 1); ch.labelEl.style.display = ''; return false; }
-          const p = pintuRuang(b);
-          ch.x = p.x; ch.z = p.z;
-          ch.mesh.position.set(ch.x, 0, ch.z);
-          ch.mesh.visible = true;
-          ch.labelEl.style.display = '';
-          setTransparansiKarakter(ch, 0);
-          ch.fadeT = 0;
-          ch.kelasFase = 'muncul';
-        }
-        return true;
+    // Dipanggil setiap frame untuk murid & guru yang tersambung data. true = karakter diatur rute ini.
+    function urusTugas(ch, dt, elapsed) {
+      if (!ch.linked || (ch.role !== 'student' && ch.role !== 'teacher')) return false;
+      const fase = faseJam();
+      if (!ch.tugas) {
+        ch.tugas = []; ch.tugasAktif = null; ch.fase = null;
+        ch.isFatur = /fatur/i.test(ch.name || '');
+        ch.tersembunyi = !ch.mesh.visible;
+        ch.sapaCd = 0; ch.sapaDari = 0;
       }
+      if (ch.bubbleTimer > 0) {
+        ch.bubbleTimer -= dt;
+        if (ch.bubbleTimer <= 0) ch.labelEl.querySelector('.char-bubble').style.display = 'none';
+      }
+      if (ch.sapaCd > 0) ch.sapaCd -= dt;
+      if (ch.sapaDari > 0) ch.sapaDari -= dt;
 
-      if (ch.kelasFase === 'muncul') {
-        ch.fadeT += dt;
-        setTransparansiKarakter(ch, Math.min(1, ch.fadeT / FADE_KELAS));
-        if (ch.fadeT >= FADE_KELAS) {
-          setTransparansiKarakter(ch, 1);
-          if (d.cincin && ch.kelasSisaCincin) d.cincin.visible = true;
-          ch.kelasFase = undefined;
-          const pt = duniaTitikJalan(ch);
-          ch.targetX = pt.x; ch.targetZ = pt.z;
-          ch.state = 'walk';
-          ch.stateTimer = 4 + Math.random() * 6;
-          return false;
-        }
-        return true;
+      // Murid: ganti rute saat jam berubah. Guru: rute mengikuti peran.
+      if (ch.role === 'student' && ch.fase !== fase) { ch.fase = fase; ch.tugas = []; ch.tugasAktif = null; }
+      if (!ch.tugasAktif && ch.tugas.length === 0) {
+        if (ch.role === 'student') ch.tugas = rencanaMurid(ch, fase);
+        else if (ch.isFatur) ch.tugas = rencanaFatur(ch);
+        else if (/^\d+$/.test(String(ch.wali || '')) && Number(ch.wali) >= 1) ch.tugas = rencanaGuruKelas(ch);
+        else ch.tugas = rencanaGuruNonKelas();
       }
-      return false;
+      if (ch.isFatur && !ch.tersembunyi) cekSapaMurid(ch);
+
+      if (!ch.tugasAktif && ch.tugas.length) ch.tugasAktif = ch.tugas.shift();
+      if (ch.tugasAktif && jalankanLangkah(ch, ch.tugasAktif, dt, elapsed)) ch.tugasAktif = null;
+
+      if (!ch.tersembunyi) {
+        ch.mesh.position.set(ch.x, 0, ch.z);
+        if (state.showLabels) aturLabelKarakter(ch);
+      }
+      return true;
     }
 
     function duniaBuang(ch) {
@@ -5441,9 +5561,11 @@
       const d = ch.dunia, s = m.setor;     // s undefined = status disembunyikan
       ch.setor = s;
       const tampil = s !== 'tidak';        // tidak hadir: di rumah, tidak tampil
-      const sembunyi = ch.kelasFase === 'di_dalam';   // sedang di dalam kelas
+      const sembunyi = !!ch.tersembunyi;               // sedang di dalam kelas / di rumah
       ch.mesh.visible = tampil && !sembunyi;
       ch.labelEl.style.display = (tampil && !sembunyi) ? '' : 'none';
+      ch.jilid = m.jilid || '';
+      ch.hafalan = m.hafalan || m.juz || '';
       d.star.visible = s === 'lancar' || s === 'ulang';
       d.star.material = s === 'ulang' ? matBintangPerak : matBintangEmas;
       tintChar(ch, s === 'belum' ? 0.6 : 0);
@@ -5452,6 +5574,7 @@
     }
 
     function duniaMarkiGuru(ch, g) {
+      ch.wali = g.wali || null;
       const d = ch.dunia, a = g.absen;     // undefined = disembunyikan, null = belum absen
       if (a === undefined) {
         ch.setor = undefined;
