@@ -563,6 +563,14 @@
     .link-pill.math { background: #ea580c; }
     .link-pill.hafalan { background: #059669; }
     .link-pill.absen { background: #e11d48; }
+      .pov-ui { position: fixed; inset: 0; pointer-events: none; z-index: 60; font-family: inherit; }
+    .pov-bar { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: auto; background: rgba(15,23,42,.72); color: #fff; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
+    .pov-bar button { background: #ef4444; color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-weight: 600; }
+    .pov-pad { position: absolute; left: 16px; bottom: 90px; display: grid; gap: 6px; justify-items: center; pointer-events: auto; }
+    .pov-pad div { display: flex; gap: 6px; }
+    .pov-pad button { width: 56px; height: 56px; border-radius: 14px; border: 0; background: rgba(15,23,42,.6); color: #fff; font-size: 20px; touch-action: none; user-select: none; }
+    .pov-pad button:active { background: rgba(59,130,246,.9); }
+    .pov-hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none; }
   </style>
 
   <script type="importmap">
@@ -696,6 +704,7 @@
     <div class="inspect-row"><span>Aktivitas</span><strong id="ins-act">-</strong></div>
     <div class="btn-row">
       <button class="action-chip" id="ins-greet" style="flex:1;">Sapa</button>
+      <button class="action-chip" id="ins-pov" style="flex:1;display:none;">Lihat dari mata</button>
       <button class="action-chip blue" id="ins-play" style="flex:1;">Ajak Main</button>
     </div>
     <div class="btn-row">
@@ -3647,6 +3656,7 @@
       document.getElementById('ins-act').textContent = curActLabel;
 
       document.getElementById('ins-delete').style.display = ch.linked ? 'none' : '';
+      document.getElementById('ins-pov').style.display = ch.isFatur ? '' : 'none';
       if (ch.linked) duniaIsiInspect(ch);
       inspectCard.classList.add('active');
     }
@@ -4750,6 +4760,126 @@
     const tempVec = new THREE.Vector3();
 
     let wallpaperTerakhir = 0;
+    // ===== MODE POV (orang pertama) =====
+    // Kamera berada di mata karakter (saat ini Pak Fatur). Jalan dengan WASD / tombol layar, geser untuk melihat.
+    const POV = { aktif: false, id: null, yaw: 0, pitch: 0, maju: 0, samping: 0, kamera: null, target: null, geser: false, x: 0, y: 0 };
+    const povTombol = {};
+    const povUI = document.getElementById('pov-ui');
+
+    function mulaiPov(ch) {
+      if (!ch) return;
+      closeInspectCard();
+      if (!POV.aktif) { POV.kamera = camera.position.clone(); POV.target = controls.target.clone(); }
+      POV.aktif = true; POV.id = ch.id;
+      POV.yaw = ch.mesh.rotation.y; POV.pitch = 0;
+      POV.hudTadi = !state.hudHidden;
+      if (POV.hudTadi) toggleHudHidden();   // sembunyikan panel agar layar bersih
+      ch.tugas = []; ch.tugasAktif = null;
+      controls.enabled = false;
+      document.getElementById('pov-nama').textContent = ch.name || 'Karakter';
+      povUI.style.display = '';
+    }
+
+    function keluarPov() {
+      if (!POV.aktif) return;
+      const ch = state.characters.find(c => c.id === POV.id);
+      POV.aktif = false; POV.id = null;
+      Object.keys(povTombol).forEach(k => { povTombol[k] = false; });
+      controls.enabled = true;
+      if (POV.kamera) { camera.position.copy(POV.kamera); controls.target.copy(POV.target); controls.update(); }
+      if (ch) { ch.mesh.visible = true; ch.tugas = []; ch.tugasAktif = null; ch.labelEl.style.display = ''; }
+      povUI.style.display = 'none';
+      if (POV.hudTadi && state.hudHidden) toggleHudHidden();
+    }
+
+    function povUpdate(dt) {
+      if (!POV.aktif) return;
+      const ch = state.characters.find(c => c.id === POV.id);
+      if (!ch) { keluarPov(); return; }
+      ch.mesh.visible = false;
+      ch.labelEl.style.display = 'none';
+      const maju = (povTombol.w ? 1 : 0) - (povTombol.s ? 1 : 0);
+      const samping = (povTombol.d ? 1 : 0) - (povTombol.a ? 1 : 0);
+      const fx = Math.sin(POV.yaw), fz = Math.cos(POV.yaw);   // arah pandang (sama dengan arah jalan karakter)
+      const rx = -fz, rz = fx;                                // kanan = maju x atas
+      let mx = fx * maju + rx * samping, mz = fz * maju + rz * samping;
+      const panjang = Math.hypot(mx, mz);
+      const lg = ch.parts;
+      if (panjang > 0.01) {
+        mx /= panjang; mz /= panjang;
+        const v = ch.baseSpeed * 1.4 * dt;
+        const nx = ch.x + mx * v, nz = ch.z + mz * v;
+        if (!isPointBlocked(nx, nz, 0.5)) { ch.x = nx; ch.z = nz; }
+        else if (!isPointBlocked(ch.x + mx * v, ch.z, 0.5)) ch.x += mx * v;
+        else if (!isPointBlocked(ch.x, ch.z + mz * v, 0.5)) ch.z += mz * v;
+        ch.walkPhase = (ch.walkPhase || 0) + dt * 7;
+        if (lg) { lg.leftLeg.rotation.x = Math.sin(ch.walkPhase) * 0.6; lg.rightLeg.rotation.x = -Math.sin(ch.walkPhase) * 0.6; }
+      } else if (lg) { lg.leftLeg.rotation.x = 0; lg.rightLeg.rotation.x = 0; }
+      ch.mesh.position.set(ch.x, 0, ch.z);
+      ch.mesh.rotation.y = POV.yaw;
+    }
+
+    // Dipanggil setelah controls.update() agar kamera tidak digeser OrbitControls
+    function povKamera() {
+      const ch = state.characters.find(c => c.id === POV.id);
+      if (!ch) return;
+      const mata = new THREE.Vector3(ch.x, 1.45, ch.z);
+      const cp = Math.cos(POV.pitch);
+      camera.position.copy(mata);
+      camera.lookAt(mata.x + Math.sin(POV.yaw) * cp, mata.y - Math.sin(POV.pitch), mata.z + Math.cos(POV.yaw) * cp);
+    }
+
+    // Geser layar untuk melihat sekitar (hanya saat POV aktif)
+    window.addEventListener('pointerdown', (e) => {
+      if (!POV.aktif || (e.target && e.target.closest && e.target.closest('#pov-ui'))) return;
+      POV.geser = true; POV.x = e.clientX; POV.y = e.clientY;
+      e.stopPropagation();
+    }, true);
+    window.addEventListener('pointermove', (e) => {
+      if (!POV.aktif || !POV.geser) return;
+      POV.yaw -= (e.clientX - POV.x) * 0.005;
+      POV.pitch = Math.max(-1.2, Math.min(1.2, POV.pitch + (e.clientY - POV.y) * 0.004));
+      POV.x = e.clientX; POV.y = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { POV.geser = false; });
+
+    povUI.querySelectorAll('button[data-k]').forEach(btn => {
+      const tekan = (v) => (e) => { e.preventDefault(); povTombol[btn.dataset.k] = v; };
+      btn.addEventListener('pointerdown', tekan(true));
+      btn.addEventListener('pointerup', tekan(false));
+      btn.addEventListener('pointerleave', tekan(false));
+      btn.addEventListener('pointercancel', tekan(false));
+    });
+    document.getElementById('pov-keluar').onclick = keluarPov;
+    document.getElementById('ins-pov').onclick = () => {
+      const ch = state.characters.find(c => c.id === state.inspectedCharId);
+      if (ch) mulaiPov(ch);
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (POV.aktif) {
+        if (k === 'escape') { keluarPov(); return; }
+        if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+          e.preventDefault();
+          const peta = { arrowup: 'w', arrowdown: 's', arrowleft: 'a', arrowright: 'd' };
+          povTombol[peta[k] || k] = true;
+        }
+        return;
+      }
+      if (k === 'p') {
+        const fatur = state.characters.find(c => c.isFatur && c.linked);
+        if (fatur) mulaiPov(fatur);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      const peta = { arrowup: 'w', arrowdown: 's', arrowleft: 'a', arrowright: 'd' };
+      const kunci = peta[k] || k;
+      if (['w', 'a', 's', 'd'].includes(kunci)) povTombol[kunci] = false;
+    });
+
     function animate() {
       requestAnimationFrame(animate);
       if (MODE_WALLPAPER) {
@@ -4801,6 +4931,7 @@
 
       if (state.activityMode === 'thanks' && clock.elapsedTime > state.thanksUntil) setActivityMode('free');
       turUpdate(dt);
+      povUpdate(dt);
       for (const ch of state.characters) {
         if (urusTugas(ch, dt, elapsed)) continue;
         if (ch.linked && !ch.mesh.visible) continue; // karakter tersembunyi (mis. murid tidak hadir) tidak perlu dianimasikan
@@ -4975,6 +5106,7 @@
       }
 
       controls.update();
+      if (POV.aktif) povKamera();
       if (!window.__tsRec) renderer.render(scene, camera);
     }
 
@@ -5515,6 +5647,7 @@
     // Dipanggil setiap frame untuk murid & guru yang tersambung data. true = karakter diatur rute ini.
     function urusTugas(ch, dt, elapsed) {
       if (!ch.linked || (ch.role !== 'student' && ch.role !== 'teacher')) return false;
+      if (POV.aktif && ch.id === POV.id) return true;   // dikendalikan pemain (mode POV)
       const fase = faseJam();
       if (!ch.tugas) {
         ch.tugas = []; ch.tugasAktif = null; ch.fase = null;
@@ -6448,5 +6581,13 @@
       stopBtn.onclick = () => stopTeaser(false);
     })();
   </script>
+  <div id="pov-ui" class="pov-ui" style="display:none">
+    <div class="pov-bar"><span>Mode POV &middot; <b id="pov-nama">Pak Fatur</b></span><button id="pov-keluar">Keluar (Esc)</button></div>
+    <div class="pov-pad">
+      <button data-k="w">&#9650;</button>
+      <div><button data-k="a">&#9664;</button><button data-k="s">&#9660;</button><button data-k="d">&#9654;</button></div>
+    </div>
+    <div class="pov-hint">Geser layar untuk melihat sekitar &middot; WASD untuk jalan</div>
+  </div>
 </body>
 </html>
