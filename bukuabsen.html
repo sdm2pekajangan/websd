@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#1b4332">
 <meta name="color-scheme" content="light dark">
-<title>Manajemen Sekolah</title>
+<title>Absensi Guru</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
@@ -123,18 +123,44 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .hm{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.hh{text-align:center;font-size:11px;color:var(--mut);font-weight:600}
 .hd{display:grid;place-items:center;height:36px;border-radius:10px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mut);border:1px solid var(--line)}
 .hd.k-H,.hd.k-D,.hd.k-I,.hd.k-S,.hd.k-A,.hd.k-ID,.hd.k-IP{color:var(--onpri)}
+.mr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mr small{display:block;color:var(--mut);font-size:13px}.mr>div{min-width:0}
+.mr select{flex:1;max-width:55%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 8px}
+/* ===== penyempurnaan tampilan ===== */
+.card{box-shadow:0 1px 2px rgba(20,30,25,.05),0 10px 24px -14px rgba(20,30,25,.18)}
+h3{display:flex;align-items:center;gap:8px;letter-spacing:-.2px}
+h3::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--gold)}
+.kc b,.sg b,.gp,.bd{font-variant-numeric:tabular-nums}
+.sg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.sg{grid-template-columns:repeat(4,1fr)}.two{grid-template-columns:1fr 1fr}}
+.sg div{background:var(--soft);border-radius:12px;padding:10px 12px}.sg b{display:block;font-size:20px;line-height:1.2}.sg span{font-size:12px;color:var(--mut)}
+.strip{display:flex;flex-wrap:wrap;gap:4px}
+.sc{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:600 11px 'Plus Jakarta Sans',system-ui,sans-serif;font-style:normal;color:var(--ink);background:color-mix(in srgb,var(--pri) calc(var(--a) * 100%),var(--soft))}.sc.hi{color:var(--onpri)}
+.two{display:grid;grid-template-columns:1fr;gap:14px}
+.rk{list-style:none;margin:0;padding:0;font-size:14px}.rk li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.rk li:first-child{border-top:0}
+.rk li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk li b{flex:none;color:var(--pri)}
+.tn{min-width:0}.tw table.tn td:last-child,.tn th:last-child{white-space:nowrap}
+.tn tfoot td{border-top:2px solid var(--line);border-bottom:0;background:var(--soft)}
+.x{min-width:44px;min-height:44px;border:0;background:none;color:var(--A);font-size:16px;cursor:pointer;flex:none}
+.pform{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.pform input{flex:1 1 140px}.pform .btn{flex:none}
+.pform select{flex:1 1 140px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:0 8px}
+.card.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+input[type=number]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
-<header><div class="top"><div><h1>Manajemen Sekolah</h1><p class="sub"><span id="brand"></span> · <span id="today"></span></p></div><span class="pill" id="mode">…</span></div></header>
+<header><div class="top"><div><h1>Absensi Guru</h1><p class="sub"><span id="brand"></span> · <span id="today"></span></p></div><span class="pill" id="mode">…</span></div></header>
 <main>
   <div class="seg" role="tablist">
     <button role="tab" id="tD" aria-selected="true">Dasbor</button>
     <button role="tab" id="tA" aria-selected="false">Absen</button>
     <button role="tab" id="tT" aria-selected="false">Tracker</button>
     <button role="tab" id="tG" aria-selected="false">Guru</button>
+    <button role="tab" id="tK" aria-selected="false">Piket</button>
+    <button role="tab" id="tN" aria-selected="false">Denda</button>
     <button role="tab" id="tW" aria-selected="false">Jam Mingguan</button>
     <button role="tab" id="tL" aria-selected="false">Bulanan</button>
+    <button role="tab" id="tM" aria-selected="false">Mesin</button>
   </div>
   <section id="vD"><div id="dash"></div></section>
 
@@ -169,6 +195,31 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
       <button class="btn" id="wcsv" style="width:100%">Unduh CSV mingguan</button></div>
   </section>
 
+  <section id="vK" hidden><div id="pk"></div></section>
+
+  <section id="vN" hidden>
+    <div class="card nav"><button class="btn ghost ic" id="nprev" aria-label="Periode sebelumnya">‹</button><b id="nLabel"></b><button class="btn ghost ic" id="nnext" aria-label="Periode berikutnya">›</button></div>
+    <div class="card"><div class="tw"><table class="tn"><thead><tr><th>Guru</th><th>Telat</th><th>Menit</th><th>Alpa</th><th>Denda</th></tr></thead><tbody id="nb"></tbody><tfoot id="nf"></tfoot></table></div>
+      <p class="mut">Denda terlambat dihitung hanya pada hari berstatus Hadir yang datang lewat jam masuk ditambah toleransi. Izin, sakit, dan dinas tidak dikenai denda.</p>
+      <button class="btn" id="ncsv" style="width:100%">Unduh CSV denda</button></div>
+    <div class="card"><h3>Tarif denda</h3>
+      <label class="f" for="pgjam">Jam masuk</label><input type="time" id="pgjam">
+      <label class="f" for="pgtol" style="margin-top:10px">Toleransi (menit)</label><input type="number" inputmode="numeric" min="0" id="pgtol">
+      <label class="f" for="pgkali" style="margin-top:10px">Denda terlambat per kali (Rp)</label><input type="number" inputmode="numeric" min="0" id="pgkali">
+      <label class="f" for="pgmenit" style="margin-top:10px">Denda tambahan per menit terlambat (Rp)</label><input type="number" inputmode="numeric" min="0" id="pgmenit">
+      <label class="f" for="pgalpa" style="margin-top:10px">Denda alpa per hari (Rp)</label><input type="number" inputmode="numeric" min="0" id="pgalpa">
+      <button class="btn" id="pgsimpan" style="width:100%;margin-top:12px">Simpan tarif</button></div>
+  </section>
+
+  <section id="vM" hidden>
+    <div class="card"><h3>Impor data mesin fingerprint</h3>
+      <p class="mut">Pilih file <b>GLogData.txt</b> dari flashdisk. Scan pertama hari itu menjadi jam datang, scan terakhir menjadi jam pulang. Izin, sakit, alpa, dan dinas yang sudah Anda isi manual tidak ditimpa.</p>
+      <label class="f" for="msejak">Impor scan sejak tanggal</label><input type="date" id="msejak">
+      <button class="btn" id="mpilih" style="width:100%;margin-top:10px">Pilih file mesin</button><input type="file" id="mfile" accept=".txt,.csv,.dat" hidden>
+    </div>
+    <div id="mmap"></div>
+  </section>
+
   <section id="vL" hidden>
     <div class="card nav">
       <button class="btn ghost ic" id="prev" aria-label="Periode sebelumnya">‹</button>
@@ -187,12 +238,13 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 
 <script>
 /* ===== KONFIGURASI ===== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxkg9PgLeN-bYWg_vtFVLAPpIqr8feLF98mi2nxeYTGGM1kEmHIM3ArZQRkI9B5PRk/exec';            // tempel URL Web App Apps Script; kosong = mode demo (data di browser)
-const HARI_KERJA = [1,2,3,4,5,6]; // 0=Minggu ... 6=Sabtu
+const API_URL = '';            // tempel URL Web App Apps Script; kosong = mode demo (data di browser)
+const HARI_KERJA = [1,2,3,4,5]; // 0=Minggu ... 6=Sabtu
 const ST = {H:'Hadir', I:'Izin', S:'Sakit', A:'Alpa', D:'Dinas'};
 const BOBOT = {H:1, D:1, ID:.5, IP:.5}; // nilai kehadiran per hari; yang tidak tercantum = 0
 const NAMA_SEKOLAH = 'SD Muhammadiyah 2 Pekajangan'; // tampil di header
-const JAM_MASUK = '07:00', JAM_TARGET = 7; // batas terlambat & target jam kerja per hari
+let JAM_MASUK = '07:00'; const JAM_TARGET = 7; // jam masuk & toleransi dibaca dari sheet Pengaturan
+const FITUR_MESIN = false; // tab impor mesin fingerprint; ubah ke true saat sambungan mesin sudah siap
 const FITUR_SCAN = false; // ubah ke true setelah ANTHROPIC_API_KEY dan SCAN_PIN diisi di Script properties
 
 /* ===== UTIL ===== */
@@ -220,6 +272,10 @@ async function api(action, p = {}, body){
 }
 function demo(a, p, b){
   const db = JSON.parse(localStorage.getItem('demoAbs') || '[]');
+  if (a === 'pengaturan') return JSON.parse(localStorage.getItem('demoPg') || '{}');
+  if (a === 'piket') return JSON.parse(localStorage.getItem('demoPiket') || '[]');
+  if (a === 'simpan_pengaturan'){ localStorage.setItem('demoPg', JSON.stringify(b.nilai)); return true; }
+  if (a === 'simpan_piket'){ localStorage.setItem('demoPiket', JSON.stringify(b.rows)); return true; }
   if (a === 'guru') return ['M. Fatchurrahman, ST','M. Febriyanto, S.Pd,SD','Dodik Suprayogi, S.Pd','Qotrun Nada, S.Pd','Sri Hanah, S.Pd.SD','Dewi Maziyah, S.Pd','Nur Khamidah, S.Pd','Ratna Widya Mariana, S.Pd','Irfan Aditya Tantra, S.Pd.OR','Riviani','Nafin Nafisa H','Nikmatul Maghfiroh','Ike Aulia Izzeti'].map((n, i) => ({id:'G'+pad(i+1), nama:n}));
   if (a === 'absensi') return db.filter(r => r.tanggal >= p.from && r.tanggal <= p.to);
   const keep = db.filter(r => r.tanggal !== b.tanggal || !b.rows.some(x => x.id === r.id));
@@ -452,17 +508,34 @@ async function loadDash(){
     S.guru.forEach(g => {
       const k = kl(g.id, td), r = data.find(x => x.id === g.id && x.tanggal === td);
       if (!k){ c.B++; if (!libur) belum.push(g.nama); } else if (k === 'H' || k === 'D') c[k]++; else c.X++;
-      if (r && mnt(r.masuk) > mnt(JAM_MASUK)) telat.push(`${g.nama} (${r.masuk})`);
+      if (r && mnt(r.masuk) > mnt(JAM_MASUK) + TOL && r.sd === 'H') telat.push(`${g.nama} (${r.masuk})`);
     });
-    const tr = hari(from, td < to ? td : to).filter(kerja).slice(-7).map(d => ({d, p:Math.round(S.guru.filter(g => ['H','D'].includes(kl(g.id, d))).length / N * 100)}));
-    const bars = tr.length ? `<svg class="trend" viewBox="0 0 ${tr.length * 40} 100" role="img" aria-label="Tren kehadiran">${tr.map((x, i) => `<rect x="${i*40+8}" y="${80 - x.p*.6}" width="24" height="${Math.max(2, x.p*.6)}" rx="6" fill="${x.d === td ? 'var(--gold)' : 'var(--pri)'}"/><text x="${i*40+20}" y="${76 - x.p*.6}">${x.p}%</text><text x="${i*40+20}" y="95">${+x.d.slice(8)}/${+x.d.slice(5,7)}</text>`).join('')}</svg>` : '<p class="mut">Belum ada data.</p>';
+    const semua = hari(from, td < to ? td : to).filter(kerja).map(d => ({d, ada:data.some(x => x.tanggal === d), p:Math.round(S.guru.filter(g => ['H','D'].includes(kl(g.id, d))).length / N * 100)})), tr = semua.slice(-7);
+    const bars = tr.length ? `<svg class="trend" viewBox="0 0 ${tr.length * 40} 100" role="img" aria-label="Tren kehadiran">${tr.map((x, i) => `<rect x="${i*40+8}" y="${80 - x.p*.6}" width="24" height="${Math.max(2, x.p*.6)}" rx="6" fill="${x.d === td ? 'var(--gold)' : 'var(--pri)'}"/><text x="${i*40+20}" y="${76 - x.p*.6}">${x.ada ? x.p + '%' : '–'}</text><text x="${i*40+20}" y="95">${+x.d.slice(8)}/${+x.d.slice(5,7)}</text>`).join('')}</svg>` : '<p class="mut">Belum ada data.</p>';
+    const hk = hariKerja(from, to) || 1, st = S.guru.map(g => ({g, ...statGuru(data, g.id, hk)}));
+    const rata = Math.round(st.reduce((a, x) => a + x.pct, 0) / Math.max(1, st.length)), tel = st.reduce((a, x) => a + x.telat, 0);
+    const tdk = st.reduce((a, x) => a + x.c.I + x.c.ID + x.c.IP + x.c.S + x.c.A, 0);
+    const jam = st.reduce((a, x) => a + x.rs.reduce((p, r) => { const m = mnt(r.masuk), n = mnt(r.pulang); return p + (m != null && n != null && n > m ? n - m : 0); }, 0), 0);
+    const atas = [...st].filter(x => x.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
+    const dn = st.map(x => ({...x, d:dendaGuru(x.rs)})), totD = dn.reduce((a, x) => a + x.d.denda, 0), lat = dn.filter(x => x.d.denda > 0).sort((a, b) => b.d.denda - a.d.denda).slice(0, 3);
+    const rk = (a, f, kosong) => a.length ? `<ul class="rk">${a.map(x => `<li><span>${esc(x.g.nama)}</span><b>${f(x)}</b></li>`).join('')}</ul>` : `<p class="mut" style="margin:0">${kosong}</p>`;
+    const strip = semua.length ? `<div class="strip">${semua.map(x => `<i class="sc${x.ada && x.p >= 55 ? ' hi' : ''}" style="--a:${x.ada ? Math.max(.12, x.p / 100) : 0}" title="${+x.d.slice(8)}/${+x.d.slice(5,7)} · ${x.ada ? x.p + '%' : 'belum ada data'}">${+x.d.slice(8)}</i>`).join('')}</div>` : '<p class="mut">Belum ada hari kerja pada periode ini.</p>';
+    const piket = await api('piket').catch(() => []), pkHari = piket.filter(p => +p.hari === t0.getDay()), nm = id => (S.guru.find(g => g.id === id) || {}).nama || id;
+    const bsk = new Date(t0); do { bsk.setDate(bsk.getDate() + 1); } while (!HARI_KERJA.includes(bsk.getDay()));
+    const pkBesok = piket.filter(p => +p.hari === bsk.getDay());
+    const pkLi = pkHari.map(p => { const r = data.find(x => x.id === p.id && x.tanggal === td), k = r ? klas(r) : null;
+      return `<li><span>${esc(nm(p.id))} <small class="mut">· ${esc(p.tugas || 'Piket')}</small></span><b style="color:var(--${k ? k[0] : 'A'})">${k ? LBL[k] + (k === 'H' && r.masuk ? ' ' + r.masuk : '') : 'Belum absen'}</b></li>`; }).join('');
     const pct = Math.round((c.H + c.D) / N * 100), li = (a, kosong) => a.length ? a.map(x => `<li>${esc(x)}</li>`).join('') : `<li class="mut">${kosong}</li>`;
     $('#dash').innerHTML = `
       <div class="card hero rise"><svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Kehadiran ${pct} persen"><circle class="tr" cx="50" cy="50" r="42"/><circle class="rg" cx="50" cy="50" r="42" style="stroke-dashoffset:${264 * (1 - pct/100)}"/><text x="50" y="57" text-anchor="middle">${pct}%</text></svg>
         <div><b>Kehadiran hari ini</b><p>${c.H + c.D} dari ${N} guru hadir atau dinas</p></div></div>
       <div class="kp">${[['H','Hadir',c.H],['D','Dinas',c.D],['A','Izin/Sakit/Alpa',c.X],['I','Belum diisi',c.B]].map(([k, l, v], i) => `<div class="kc rise" style="--i:${i+1};--c:var(--${k})"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="card rise" style="--i:5"><h3>Tren 7 hari kerja</h3>${bars}</div>
-      <div class="card rise" style="--i:6"><h3>Perlu perhatian</h3><h4>Belum absen hari ini</h4><ul>${li(belum, libur ? 'Hari ini bukan hari kerja' : 'Semua sudah terisi')}</ul><h4>Terlambat (lewat ${JAM_MASUK})</h4><ul>${li(telat, 'Tidak ada')}</ul></div>
+      <div class="card rise" style="--i:5"><h3>Ringkasan periode</h3><div class="sg"><div><b>${rata}%</b><span>Rata-rata kehadiran</span></div><div><b>${jamTxt(jam)}</b><span>Total jam kerja</span></div><div><b>${tel}</b><span>Kali terlambat</span></div><div><b>${tdk}</b><span>Izin · sakit · alpa</span></div><div><b>${rp(totD)}</b><span>Estimasi denda</span></div><div><b>${pkHari.length}</b><span>Piket hari ini</span></div></div>
+        <h4>Kehadiran per hari kerja</h4>${strip}</div>
+      <div class="card rise" style="--i:6"><h3>Tren 7 hari kerja</h3>${bars}</div>
+      <div class="card rise" style="--i:7"><div class="two"><div><h4 style="margin-top:0">Kehadiran tertinggi</h4>${rk(atas, x => x.pct + '%', 'Belum ada data')}</div><div><h4 style="margin-top:0">Denda tertinggi</h4>${rk(lat, x => rp(x.d.denda), 'Belum ada denda')}</div></div></div>
+      <div class="card rise" style="--i:8"><h3>Piket</h3><h4 style="margin-top:0">Hari ini</h4>${pkLi ? `<ul class="rk">${pkLi}</ul>` : '<p class="mut" style="margin:0">Tidak ada jadwal piket hari ini</p>'}<h4>Besok (${HR[bsk.getDay()]})</h4><p style="margin:0;font-size:14px">${pkBesok.length ? pkBesok.map(p => esc(nm(p.id))).join(', ') : '<span class="mut">Tidak ada jadwal</span>'}</p></div>
+      <div class="card rise" style="--i:9"><h3>Perlu perhatian</h3><h4>Belum absen hari ini</h4><ul>${li(belum, libur ? 'Hari ini bukan hari kerja' : 'Semua sudah terisi')}</ul><h4>Terlambat (lewat ${JAM_MASUK})</h4><ul>${li(telat, 'Tidak ada')}</ul></div>
       <button class="btn" id="goA" style="width:100%">Isi absensi hari ini</button>`;
     $('#goA').onclick = () => tab('A');
   } catch(err){ $('#dash').innerHTML = '<div class="card">Gagal memuat: ' + esc(err.message) + '</div>'; }
@@ -501,7 +574,7 @@ async function loadWk(){
       let tot = 0, telat = 0;
       const cells = days.map(d => {
         const r = data.find(x => x.id === g.id && x.tanggal === iso(d)); if (!r) return {t:'·'};
-        const x = mnt(r.masuk), y = mnt(r.pulang), k = klas(r), late = x != null && x > mnt(JAM_MASUK);
+        const x = mnt(r.masuk), y = mnt(r.pulang), k = klas(r), late = x != null && x > mnt(JAM_MASUK) + TOL && r.sd === 'H';
         if (late) telat++;
         if (x != null && y != null && y > x){ tot += y - x; return {t:jamTxt(y - x), k, late}; }
         return {t:k || '·', k, late};
@@ -524,7 +597,7 @@ function statGuru(data, id, hk){
   const rs = data.filter(r => r.id === id), c = Object.fromEntries(KOL.map(k => [k, 0])), ts = [], ws = []; let telat = 0;
   rs.forEach(r => {
     const k = klas(r), a = mnt(r.masuk), b = mnt(r.pulang); if (k in c) c[k]++;
-    if (a != null){ ts.push(a); if (a > mnt(JAM_MASUK)) telat++; }
+    if (a != null){ ts.push(a); if (a > mnt(JAM_MASUK) + TOL && r.sd === 'H') telat++; }
     if (a != null && b != null && b > a) ws.push(b - a);
   });
   const avg = x => x.length ? Math.round(x.reduce((p, q) => p + q, 0) / x.length) : null;
@@ -564,15 +637,136 @@ function bukaProfil(id){
   $('#pback').onclick = () => { $('#vP').hidden = true; $('#vG').hidden = false; };
 }
 
+/* ===== IMPOR MESIN FINGERPRINT ===== */
+function bacaGLog(teks){ // kolom: No, Mchn, EnNo, Name, Mode, IOMd, DateTime (dipisah tab)
+  const out = [];
+  teks.split(/\r?\n/).forEach(l => {
+    const f = l.split('\t'); if (f.length < 7 || !/^\d+$/.test(f[0].trim())) return;
+    const m = /(\d{4})[\/-](\d{2})[\/-](\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)/.exec(f[6]); if (!m) return;
+    out.push({en:String(parseInt(f[2], 10)), nama:f[3].trim(), iomd:f[5].trim(), waktu:`${m[1]}-${m[2]}-${m[3]} ${m[4].length === 5 ? m[4] + ':00' : m[4]}`});
+  });
+  return out;
+}
+const nrm = x => x.split(',')[0].toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+const bg = x => { const a = []; for (let i = 0; i < x.length - 1; i++) a.push(x.slice(i, i + 2)); return a; };
+function dice(x, y){ const a = bg(x), p = bg(y); if (!a.length || !p.length) return 0; let c = 0, n = p.length; a.forEach(t => { const i = p.indexOf(t); if (i >= 0){ c++; p.splice(i, 1); } }); return 2 * c / (a.length + n); }
+function loadMesin(){
+  if ($('#msejak').value) return;
+  const t = new Date(), e = new Date(t.getFullYear(), t.getMonth() + (t.getDate() >= 26 ? 1 : 0), 1);
+  $('#msejak').value = periode(e.getFullYear(), e.getMonth()).from;
+}
+function tampilMap(){
+  const sejak = $('#msejak').value, rs = S.m.rows.filter(r => r.waktu.slice(0, 10) >= sejak), g = {};
+  if (!rs.length){
+    const mx = S.m.rows.reduce((a, r) => r.waktu > a ? r.waktu : a, '');
+    $('#mmap').innerHTML = `<div class="card">Tidak ada scan sejak ${sejak}. Scan terakhir di file ini: <b>${mx.slice(0, 10)}</b>. Ubah tanggal "sejak" atau ambil file yang lebih baru dari mesin.</div>`; return;
+  }
+  rs.forEach(r => { const o = g[r.en] ??= {n:0, nama:''}; o.n++; if (r.nama) o.nama = r.nama; });
+  const pre = {}, pakai = new Set();
+  Object.keys(g).forEach(en => { const x = S.guru.find(q => q.id_mesin !== '' && q.id_mesin != null && String(Number(q.id_mesin)) === en); if (x){ pre[en] = x.id; pakai.add(x.id); } });
+  Object.keys(g).filter(en => !pre[en] && g[en].nama).map(en => {
+    let best = null, sk = .55; S.guru.forEach(q => { if (pakai.has(q.id)) return; const d = dice(nrm(g[en].nama), nrm(q.nama)); if (d > sk){ sk = d; best = q.id; } }); return [en, best, sk];
+  }).sort((a, b) => b[2] - a[2]).forEach(([en, id]) => { if (id && !pakai.has(id)){ pre[en] = id; pakai.add(id); } });
+  $('#mmap').innerHTML = `<div class="card"><h3>Cocokkan ID mesin dengan guru</h3><p class="mut">${rs.length} scan dari ${Object.keys(g).length} ID mesin sejak ${sejak}. Periksa tebakan nama, lalu pilih guru untuk ID yang kosong. ID yang diabaikan tidak diimpor.</p>
+    ${Object.entries(g).map(([en, o]) => `<div class="mr"><div><b>ID ${en}</b><small>${esc(o.nama || 'tanpa nama di mesin')} · ${o.n} scan</small></div><select data-en="${en}"><option value="">— abaikan —</option>${S.guru.map(x => `<option value="${esc(x.id)}"${pre[en] === x.id ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</select></div>`).join('')}
+    <button class="btn" id="mkirim" style="width:100%;margin-top:12px">Impor ke Sheet</button></div>`;
+}
+$('#mpilih').onclick = () => $('#mfile').click();
+$('#mfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rows = bacaGLog(await f.text());
+  if (!rows.length) return toast('Format file tidak dikenali (butuh GLogData.txt dari mesin)');
+  S.m = {rows};
+  try { if (!S.guru.length) S.guru = await api('guru'); tampilMap(); } catch(err){ toast('Gagal memuat daftar guru: ' + err.message); }
+};
+$('#msejak').onchange = () => { if (S.m) tampilMap(); };
+$('#mmap').onclick = async e => {
+  if (e.target.id !== 'mkirim') return;
+  if (!API_URL) return toast('Impor butuh koneksi ke Sheets (isi API_URL dulu)');
+  const map = {}; document.querySelectorAll('#mmap select').forEach(x => { if (x.value) map[x.dataset.en] = x.value; });
+  if (!Object.keys(map).length) return toast('Pilih minimal satu guru');
+  const sejak = $('#msejak').value, rows = S.m.rows.filter(r => r.waktu.slice(0, 10) >= sejak && map[r.en]), b = e.target;
+  b.disabled = true; b.textContent = 'Mengimpor…';
+  try {
+    const d = await api('impor', {}, {map, sejak, rows}); S.guru = []; S.dayLoaded = 0;
+    b.insertAdjacentHTML('afterend', `<p class="mut">Selesai: ${d.scanBaru} scan baru, ${d.hariGuru} hari-guru diolah → ${d.absensi.baru} absensi baru, ${d.absensi.ubah} diperbarui, ${d.absensi.lewat} dilewati karena sudah diisi izin/sakit/alpa/dinas manual.</p>`);
+    toast('Impor selesai');
+  } catch(err){ toast('Impor gagal: ' + err.message); }
+  b.disabled = false; b.textContent = 'Impor ke Sheet';
+};
+
+/* ===== PENGATURAN, DENDA, PIKET ===== */
+const PG0 = {jam_masuk:'07:00', toleransi_menit:'0', denda_telat_per_kali:'5000', denda_telat_per_menit:'0', denda_alpa:'50000'};
+let TOL = 0; S.pg = {...PG0};
+const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+async function muatPengaturan(){
+  try { S.pg = {...PG0, ...(await api('pengaturan'))}; } catch(e){}
+  JAM_MASUK = /^\d{2}:\d{2}$/.test(S.pg.jam_masuk) ? S.pg.jam_masuk : '07:00'; TOL = +S.pg.toleransi_menit || 0;
+}
+function dendaGuru(rs){
+  const j = mnt(JAM_MASUK), p = S.pg; let telat = 0, menit = 0, alpa = 0;
+  rs.forEach(r => { if (klas(r) === 'A') alpa++; const a = mnt(r.masuk); if (r.sd === 'H' && a != null && a > j + TOL){ telat++; menit += a - j; } });
+  return {telat, menit, alpa, denda: telat * (+p.denda_telat_per_kali || 0) + menit * (+p.denda_telat_per_menit || 0) + alpa * (+p.denda_alpa || 0)};
+}
+async function loadDenda(){
+  const end = new Date(S.rep.y, S.rep.m, 1), {from, to} = periode(end.getFullYear(), end.getMonth()), p = S.pg;
+  $('#nLabel').innerHTML = lbl(end, from, to); $('#nb').innerHTML = '<tr><td colspan="5">Memuat…</td></tr>';
+  $('#pgjam').value = p.jam_masuk; $('#pgtol').value = p.toleransi_menit; $('#pgkali').value = p.denda_telat_per_kali; $('#pgmenit').value = p.denda_telat_per_menit; $('#pgalpa').value = p.denda_alpa;
+  try {
+    if (!S.guru.length) S.guru = await api('guru');
+    const data = await api('absensi', {from, to});
+    S.dn = S.guru.map(g => ({nama:g.nama, ...dendaGuru(data.filter(r => r.id === g.id))})); S.dnLabel = `${BLN[end.getMonth()]}_${end.getFullYear()}`;
+    const T = k => S.dn.reduce((a, x) => a + x[k], 0);
+    $('#nb').innerHTML = S.dn.map(x => `<tr><td>${esc(x.nama)}</td><td>${x.telat || '·'}</td><td>${x.menit || '·'}</td><td>${x.alpa || '·'}</td><td><b>${x.denda ? rp(x.denda) : '·'}</b></td></tr>`).join('');
+    $('#nf').innerHTML = `<tr><td><b>Total</b></td><td><b>${T('telat')}</b></td><td><b>${T('menit')}</b></td><td><b>${T('alpa')}</b></td><td><b>${rp(T('denda'))}</b></td></tr>`;
+  } catch(err){ $('#nb').innerHTML = '<tr><td colspan="5">Gagal memuat: ' + esc(err.message) + '</td></tr>'; }
+}
+$('#nprev').onclick = () => { S.rep.m--; loadDenda(); }; $('#nnext').onclick = () => { S.rep.m++; loadDenda(); };
+$('#ncsv').onclick = () => { if (S.dn) dl(`denda_${S.dnLabel}.csv`, [['Guru','Terlambat (kali)','Menit terlambat','Alpa','Denda (Rp)'], ...S.dn.map(x => [x.nama, x.telat, x.menit, x.alpa, x.denda])]); };
+$('#pgsimpan').onclick = async () => {
+  const n = {jam_masuk:$('#pgjam').value || '07:00', toleransi_menit:String(+$('#pgtol').value || 0), denda_telat_per_kali:String(+$('#pgkali').value || 0), denda_telat_per_menit:String(+$('#pgmenit').value || 0), denda_alpa:String(+$('#pgalpa').value || 0)}, b = $('#pgsimpan');
+  b.disabled = true;
+  try { await api('simpan_pengaturan', {}, {nilai:n}); S.pg = {...S.pg, ...n}; JAM_MASUK = n.jam_masuk; TOL = +n.toleransi_menit; toast('Tarif tersimpan'); loadDenda(); }
+  catch(err){ toast('Gagal menyimpan: ' + err.message); }
+  b.disabled = false;
+};
+
+/* ===== JADWAL PIKET ===== */
+const NH7 = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+async function loadPiket(){
+  try { if (!S.guru.length) S.guru = await api('guru'); S.piket = (await api('piket')).map(p => ({hari:+p.hari, id:p.id, tugas:p.tugas})); renderPiket(); }
+  catch(err){ $('#pk').innerHTML = '<div class="card">Gagal memuat: ' + esc(err.message) + '</div>'; }
+}
+function renderPiket(){
+  const hr = new Date().getDay(), nm = id => (S.guru.find(g => g.id === id) || {}).nama || id;
+  $('#pk').innerHTML = HARI_KERJA.map(h => {
+    const L = S.piket.map((p, i) => ({...p, i})).filter(p => p.hari === h);
+    return `<div class="card${h === hr ? ' now' : ''}"><h3>${NH7[h]}${h === hr ? ' · hari ini' : ''}</h3>
+      ${L.length ? `<ul class="rk">${L.map(p => `<li><span>${esc(nm(p.id))} <small class="mut">· ${esc(p.tugas || 'Piket')}</small></span><button type="button" class="x" data-i="${p.i}" aria-label="Hapus ${esc(nm(p.id))}">✕</button></li>`).join('')}</ul>` : '<p class="mut" style="margin:0">Belum ada petugas</p>'}
+      <div class="pform" data-h="${h}"><select aria-label="Pilih guru">${S.guru.map(g => `<option value="${esc(g.id)}">${esc(g.nama)}</option>`).join('')}</select><input type="text" placeholder="Tugas (mis. gerbang pagi)" aria-label="Tugas piket"><button type="button" class="btn ghost add">Tambah</button></div></div>`;
+  }).join('') + '<button class="btn" id="pksimpan" style="width:100%">Simpan jadwal piket</button>';
+}
+$('#pk').addEventListener('click', async e => {
+  const x = e.target.closest('.x'), a = e.target.closest('.add'), sv = e.target.closest('#pksimpan');
+  if (x){ S.piket.splice(+x.dataset.i, 1); renderPiket(); toast('Dihapus. Tekan Simpan jadwal piket untuk menyimpan'); }
+  else if (a){ const f = a.closest('.pform'); S.piket.push({hari:+f.dataset.h, id:f.querySelector('select').value, tugas:f.querySelector('input').value.trim()}); renderPiket(); toast('Ditambahkan. Tekan Simpan jadwal piket untuk menyimpan'); }
+  else if (sv){
+    sv.disabled = true;
+    try { await api('simpan_piket', {}, {rows:S.piket}); toast('Jadwal piket tersimpan'); } catch(err){ toast('Gagal menyimpan: ' + err.message); }
+    sv.disabled = false;
+  }
+});
+
 /* ===== NAVIGASI TAB ===== */
-const TABS = {D:loadDash, A:() => { if (!S.dayLoaded){ S.dayLoaded = 1; loadDay(); } }, T:loadTrk, G:loadGuru, W:loadWk, L:loadRep};
+const TABS = {D:loadDash, A:() => { if (!S.dayLoaded){ S.dayLoaded = 1; loadDay(); } }, T:loadTrk, G:loadGuru, W:loadWk, L:loadRep, M:loadMesin, K:loadPiket, N:loadDenda};
 function tab(k){
   $('#vP').hidden = true;
   for (const x in TABS){ $('#v' + x).hidden = x !== k; $('#t' + x).setAttribute('aria-selected', x === k); }
   $('#bar').hidden = k !== 'A'; TABS[k](); $('#t' + k).scrollIntoView({inline:'center', block:'nearest'});
 }
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => tab(b.id[1]));
-tab('D');
+$('#tM').hidden = !FITUR_MESIN;
+muatPengaturan().finally(() => tab('D'));
 </script>
 </body>
 </html>
