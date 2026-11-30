@@ -231,7 +231,8 @@ tbody tr:hover td{background:var(--card2)}
 .set-grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:640px){.set-grid{grid-template-columns:1fr 1fr}}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;font-size:13.5px;font-weight:600}
-.sw input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri);cursor:pointer}
+.sw small{display:block;font-size:11.5px;font-weight:500;color:var(--mut);margin-top:2px}
+.sw input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri);cursor:pointer;flex:none}
 .chk-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;cursor:pointer}
 .chk-pill input{accent-color:var(--pri);width:16px;height:16px;margin:0}
 .chk-pill:has(input:checked){background:var(--soft);border-color:var(--pri);color:var(--pri2)}
@@ -340,8 +341,8 @@ tbody tr:hover td{background:var(--card2)}
           <span><i class="hc k-D"></i>Dinas</span>
           <span><i class="hc k-I"></i>Izin</span>
           <span><i class="hc k-S"></i>Sakit</span>
-          <span><i class="hc k-A"></i>Alpa</span>
-          <span><i class="hc"></i>Belum diisi</span>
+          <span><i class="hc k-A"></i>Alpa (termasuk tidak absen masuk & pulang)</span>
+          <span><i class="hc"></i>Belum diisi / Libur</span>
         </p>
         <p class="mut">Ketuk kotak untuk melihat detail jam hadir. Kotak pudar = hari libur.</p>
       </div>
@@ -387,7 +388,7 @@ tbody tr:hover td{background:var(--card2)}
     </div>
     <div class="card">
       <div class="tw"><table><thead><tr><th>Guru</th><th title="Hadir">H</th><th title="Dinas">D</th><th title="Izin sehari penuh">I</th><th title="Izin saat datang">ID</th><th title="Izin saat pulang">IP</th><th title="Sakit">S</th><th title="Alpa">A</th><th>Kehadiran</th></tr></thead><tbody id="rep"></tbody></table></div>
-      <p class="mut">Periode dihitung dari tgl 26 bulan sebelumnya s.d. tgl 25 bulan berjalan. H & D bernilai 1; ID & IP bernilai 0,5.</p>
+      <p class="mut">Periode dihitung dari tgl 26 bulan sebelumnya s.d. tgl 25 bulan berjalan. H & D bernilai 1; ID & IP bernilai 0,5. Tidak absen masuk & pulang otomatis terhitung Alpa (A).</p>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="csv" style="flex:1">Unduh rekap bulanan (CSV)</button>
         <button class="btn ghost" id="csv2" style="flex:1">Unduh data harian lengkap (CSV)</button>
@@ -423,10 +424,13 @@ const DEFAULT_CFG = {
   jamMasuk: '07:00',
   jamPulang: '14:00',
   jamTarget: 7,
-  jenisGuru: {}, // map guruId -> 'tetap' | 'tidak_tetap' | 'honorer'
+  jenisGuru: {},
   denda: {
     aktif: true,
     pulangAwalAktif: true,
+    autoTidakAbsen: true,    // tidak absen masuk & pulang -> Alpa; salah satu -> Telat / Pulang Awal
+    hanyaHariAdaAbsen: true, // lindungi hari libur nasional (hari kerja tanpa ada 1 pun absensi)
+    wajibJam: false,         // jika true, status 'H' tanpa jam dianggap tidak absen
     toleransiMenit: 5,
     tarif: {
       tetap:       { telat: 10000, pulangAwal: 10000, alpa: 25000, izinPenuh: 0, izinParsial: 0, piketTelat: 5000, piketAlpa: 15000 },
@@ -468,6 +472,9 @@ function loadCfg(){
       denda: {
         aktif: src.denda?.aktif ?? DEFAULT_CFG.denda.aktif,
         pulangAwalAktif: raw ? (src.denda?.pulangAwalAktif ?? true) : DEFAULT_CFG.denda.pulangAwalAktif,
+        autoTidakAbsen: src.denda?.autoTidakAbsen ?? DEFAULT_CFG.denda.autoTidakAbsen,
+        hanyaHariAdaAbsen: src.denda?.hanyaHariAdaAbsen ?? DEFAULT_CFG.denda.hanyaHariAdaAbsen,
+        wajibJam: src.denda?.wajibJam ?? DEFAULT_CFG.denda.wajibJam,
         toleransiMenit: src.denda?.toleransiMenit ?? DEFAULT_CFG.denda.toleransiMenit,
         tarif: {
           tetap:       {...defT.tetap,       ...(rawT.tetap || {})},
@@ -554,8 +561,11 @@ function seedDemoIfEmpty(){
   const rows = [];
   ds.forEach((d, di) => {
     gList.forEach((g, gi) => {
-      const seed = (di * 7 + gi * 3) % 29;
-      if (d === today && gi === 12) return;
+      const seed = (di * 7 + gi * 3) % 31;
+      if (d === today && gi === 12) return; // belum absen hari ini
+      if (d !== today && seed === 17) return; // tidak absen masuk & pulang -> otomatis Alpa
+      if (d !== today && seed === 19){ rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'H', masuk:'06:50', sp:'', pulang:'', ket:''}); return; } // hanya absen masuk -> otomatis Pulang Awal
+      if (seed === 23){ rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'', masuk:'', sp:'H', pulang:'14:10', ket:''}); return; } // hanya absen pulang -> otomatis Terlambat
       if (seed === 0) rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'A', masuk:'', sp:'A', pulang:'', ket:'Tanpa keterangan'});
       else if (seed === 1) rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'S', masuk:'', sp:'S', pulang:'', ket:'Sakit demam'});
       else if (seed === 2) rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'I', masuk:'07:05', sp:'I', pulang:'', ket:'Keperluan keluarga'});
@@ -606,7 +616,7 @@ function klas(r){
   return ['D','S','A','I'].find(x => a === x || b === x) || 'H';
 }
 
-/* ===== KATEGORI GURU, PIKET & ENGINE DENDA FLAT ===== */
+/* ===== KATEGORI GURU, PIKET, RESOLUSI TIDAK ABSEN & ENGINE DENDA FLAT ===== */
 function getJenisGuru(guruId){
   const saved = CFG.jenisGuru && CFG.jenisGuru[guruId];
   if (saved && JENIS_GURU[saved]) return saved;
@@ -627,18 +637,68 @@ function jamMasukAcuan(guruId, tanggal){
   return CFG.jamMasuk;
 }
 
+/* Evaluasi status kehadiran otomatis untuk data tidak absen:
+   - Tidak absen masuk & pulang (setelah jam pulang / hari lampau) -> Alpa ('A')
+   - Tidak absen masuk saja (pulang Hadir) -> Terlambat (autoTelat)
+   - Tidak absen pulang saja (datang Hadir, setelah jam pulang) -> Pulang Awal (autoPulangAwal)
+*/
+function resolveRecord(r, tanggal, guruId, activeDates){
+  const today = iso(new Date()), nowM = mnt(nowHM()), mPulang = mnt(CFG.jamPulang) ?? 840;
+  const selesai = (tanggal < today) || (tanggal === today && nowM >= mPulang);
+  const isWk = kerja(tanggal);
+  const active = !CFG.denda.hanyaHariAdaAbsen || !activeDates || activeDates.has(tanggal);
+  const wajibJam = !!CFG.denda.wajibJam;
+
+  const sd = r?.sd || '', sp = r?.sp || '';
+  const hasIn = sd ? (sd === 'H' && wajibJam ? !!r.masuk : true) : false;
+  const hasOut = sp ? (sp === 'H' && wajibJam ? !!r.pulang : true) : false;
+
+  if (CFG.denda.autoTidakAbsen && isWk && selesai && active && !hasIn && !hasOut){
+    return {
+      ...(r || {id:guruId, nama:(S.guru.find(x => x.id === guruId)?.nama || ''), tanggal, masuk:'', pulang:''}),
+      sd:'A', sp:'A',
+      ket: (r && r.ket) ? r.ket : 'Alpa otomatis (tidak absen masuk & pulang)',
+      autoAlpa: true, autoTelat: false, autoPulangAwal: false
+    };
+  }
+
+  let autoTelat = false, autoPulangAwal = false;
+  if (CFG.denda.autoTidakAbsen && isWk && !hasIn && sp === 'H') autoTelat = true;
+  if (CFG.denda.autoTidakAbsen && isWk && selesai && sd === 'H' && !hasOut) autoPulangAwal = true;
+
+  if (!r) return null;
+  return { ...r, autoAlpa: false, autoTelat, autoPulangAwal };
+}
+
+function buildResolved(data, from, to){
+  const today = iso(new Date()), endD = to < today ? to : today;
+  const activeDates = new Set(data.map(r => r.tanggal));
+  const rawMap = {};
+  data.forEach(r => rawMap[r.id + '|' + r.tanggal] = r);
+  const resMap = {}, resList = [];
+  if (endD >= from){
+    hari(from, endD).forEach(d => {
+      S.guru.forEach(g => {
+        const res = resolveRecord(rawMap[g.id + '|' + d] || null, d, g.id, activeDates);
+        if (res){ resMap[g.id + '|' + d] = res; resList.push(res); }
+      });
+    });
+  }
+  return { resMap, resList, activeDates };
+}
+
 function hitungDendaHari(r, tanggal, guruId){
   const piket = isPiketDay(guruId, tanggal);
   const jenis = getJenisGuru(guruId);
   const tarif = getTarifGuru(guruId);
-  const res = { total:0, items:[], telatMenit:0, telatPiket:false, piket, pulangAwal:false, pulangAwalMenit:0, jenis };
+  const res = { total:0, items:[], telat:false, telatMenit:0, telatPiket:false, piket, pulangAwal:false, pulangAwalMenit:0, jenis };
   if (!r || !CFG.denda.aktif) return res;
 
   const k = klas(r), tol = Number(CFG.denda.toleransiMenit || 0);
 
   if (k === 'A'){
     const nom = Number(tarif.alpa || 0);
-    if (nom > 0) res.items.push({jenis:'Alpa', nom, ket:'Tidak hadir tanpa keterangan'});
+    if (nom > 0) res.items.push({jenis:'Alpa', nom, ket: r.autoAlpa ? 'Tidak absen masuk & pulang' : 'Tidak hadir tanpa keterangan'});
     if (piket && Number(tarif.piketAlpa || 0) > 0){
       res.items.push({jenis:'Piket Alpa', nom:Number(tarif.piketAlpa), ket:'Tidak hadir saat jadwal piket'});
     }
@@ -648,29 +708,40 @@ function hitungDendaHari(r, tanggal, guruId){
     res.items.push({jenis:LBL[k], nom:Number(tarif.izinParsial), ket:LBL[k]});
   }
 
-  // Denda Terlambat Flat
+  // Denda Terlambat Flat (lewat jam masuk ATAU tidak absen masuk saja)
   const mIn = mnt(r.masuk), mBase = mnt(CFG.jamMasuk);
-  if (r.sd === 'H' && mIn != null && mBase != null){
-    if (mIn > mBase + tol){
-      res.telatMenit = mIn - mBase;
-      const nom = Number(tarif.telat || 0);
-      if (nom > 0) res.items.push({jenis:'Terlambat', nom, ket:`Datang ${r.masuk} (+${res.telatMenit} mnt · flat)`});
+  const isTelatJam = (r.sd === 'H' && mIn != null && mBase != null && mIn > mBase + tol);
+  if (r.autoTelat || isTelatJam){
+    res.telat = true;
+    res.telatMenit = isTelatJam ? (mIn - mBase) : 0;
+    const nom = Number(tarif.telat || 0);
+    if (nom > 0){
+      res.items.push({
+        jenis:'Terlambat', nom,
+        ket: r.autoTelat ? 'Tidak absen masuk (dianggap terlambat · flat)' : `Datang ${r.masuk} (+${res.telatMenit} mnt · flat)`
+      });
     }
     const acuanPiket = jamMasukAcuan(guruId, tanggal), mPiket = mnt(acuanPiket);
-    if (piket && mPiket != null && mIn > mPiket + tol){
+    if (piket && (r.autoTelat || (mPiket != null && mIn != null && mIn > mPiket + tol))){
       res.telatPiket = true;
       const pTel = Number(tarif.piketTelat || 0);
-      if (pTel > 0) res.items.push({jenis:'Piket Telat', nom:pTel, ket:`Lewat jam piket ${acuanPiket}`});
+      if (pTel > 0) res.items.push({jenis:'Piket Telat', nom:pTel, ket: r.autoTelat ? 'Tidak absen masuk saat piket' : `Lewat jam piket ${acuanPiket}`});
     }
   }
 
-  // Denda Pulang Lebih Awal Flat
+  // Denda Pulang Lebih Awal Flat (pulang sebelum jam pulang ATAU tidak absen pulang saja)
   const mOut = mnt(r.pulang), mPulang = mnt(CFG.jamPulang);
-  if (CFG.denda.pulangAwalAktif && r.sp === 'H' && mOut != null && mPulang != null && mOut < mPulang){
+  const isPulangCepat = (r.sp === 'H' && mOut != null && mPulang != null && mOut < mPulang);
+  if (CFG.denda.pulangAwalAktif && (r.autoPulangAwal || isPulangCepat)){
     res.pulangAwal = true;
-    res.pulangAwalMenit = mPulang - mOut;
+    res.pulangAwalMenit = isPulangCepat ? (mPulang - mOut) : 0;
     const pNom = Number(tarif.pulangAwal || 0);
-    if (pNom > 0) res.items.push({jenis:'Pulang Awal', nom:pNom, ket:`Pulang ${r.pulang} (-${res.pulangAwalMenit} mnt · flat)`});
+    if (pNom > 0){
+      res.items.push({
+        jenis:'Pulang Awal', nom:pNom,
+        ket: r.autoPulangAwal ? 'Tidak absen pulang (dianggap pulang awal · flat)' : `Pulang ${r.pulang} (-${res.pulangAwalMenit} mnt · flat)`
+      });
+    }
   }
 
   res.total = res.items.reduce((a, b) => a + b.nom, 0);
@@ -742,8 +813,8 @@ async function loadDash(){
   $('#dash').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   try {
     if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from:p.from, to:p.to}), N = S.guru.length || 1, libur = !kerja(td);
-    const map = {}; data.forEach(r => map[r.id + '|' + r.tanggal] = r);
+    const rawData = await api('absensi', {from:p.from, to:p.to}), N = S.guru.length || 1, libur = !kerja(td);
+    const { resMap: map, resList: data } = buildResolved(rawData, p.from, p.to);
     const c = {H:0, D:0, I:0, S:0, A:0, B:0}, telat = [], belum = [];
 
     S.guru.forEach(g => {
@@ -754,18 +825,22 @@ async function loadDash(){
       else if (k === 'S') c.S++;
       else if (k === 'A') c.A++;
       else c.I++;
-      if (r && r.sd === 'H' && mnt(r.masuk) > mnt(CFG.jamMasuk) + Number(CFG.denda.toleransiMenit || 0)){
-        telat.push(`${g.nama} (${r.masuk})`);
+      if (r){
+        if (r.autoTelat) telat.push(`${g.nama} (tidak absen masuk)`);
+        else if (r.sd === 'H' && mnt(r.masuk) > mnt(CFG.jamMasuk) + Number(CFG.denda.toleransiMenit || 0)){
+          telat.push(`${g.nama} (${r.masuk})`);
+        }
       }
     });
 
-    let totDenda = 0, totTelatPer = 0, totPulangAwalPer = 0;
+    let totDenda = 0, totTelatPer = 0, totPulangAwalPer = 0, totAlpaPer = 0;
     const dsPeriode = hari(p.from, td < p.to ? td : p.to).filter(kerja);
     data.forEach(r => {
       const dnd = hitungDendaHari(r, r.tanggal, r.id);
       totDenda += dnd.total;
-      if (dnd.telatMenit > 0) totTelatPer++;
+      if (dnd.telat) totTelatPer++;
       if (dnd.pulangAwal) totPulangAwalPer++;
+      if (klas(r) === 'A') totAlpaPer++;
     });
 
     const tr = dsPeriode.slice(-10).map(d => {
@@ -814,7 +889,7 @@ async function loadDash(){
         <div class="kc rise" style="--i:1;--c:var(--H)"><b>${c.H + c.D}</b><span>Hadir & Dinas</span><small>${c.H} Hadir · ${c.D} Dinas</small></div>
         <div class="kc rise" style="--i:2;--c:var(--I)"><b>${c.I + c.S + c.A}</b><span>Tidak Hadir</span><small>${c.I} Izin · ${c.S} Sakit · ${c.A} Alpa</small></div>
         <div class="kc rise" style="--i:3;--c:var(--A)"><b>${belum.length}</b><span>Belum Absen</span><small>${telat.length} terlambat hari ini</small></div>
-        <div class="kc rise" style="--i:4;--c:var(--gold)"><b>${rp(totDenda)}</b><span>Denda Periode Ini</span><small>${totTelatPer} telat · ${totPulangAwalPer} pulang awal</small></div>
+        <div class="kc rise" style="--i:4;--c:var(--gold)"><b>${rp(totDenda)}</b><span>Denda Periode Ini</span><small>${totTelatPer} telat · ${totPulangAwalPer} plg awal · ${totAlpaPer} alpa</small></div>
       </div>
 
       <div class="infogrid">
@@ -845,7 +920,7 @@ async function loadDash(){
           </div>
           <h4 style="margin-top:0">Belum absen hari ini</h4>
           <ul>${li(belum, libur ? 'Hari ini bukan hari kerja' : 'Semua guru sudah terisi')}</ul>
-          <h4>Terlambat (lewat ${CFG.jamMasuk} + ${CFG.denda.toleransiMenit} mnt)</h4>
+          <h4>Terlambat (lewat ${CFG.jamMasuk} / tanpa absen masuk)</h4>
           <ul>${li(telat, 'Tidak ada keterlambatan')}</ul>
         </div>
       </div>
@@ -895,8 +970,13 @@ function renderDay(){
 }
 function bd(c){
   const r = S.rows[c.dataset.id] || {}, k = klas(r), e = c.querySelector('.bd');
+  let note = '';
+  if (CFG.denda.autoTidakAbsen){
+    if (!r.sd && r.sp === 'H') note = ' · tanpa absen masuk (Telat)';
+    else if (r.sd === 'H' && !r.sp && $('#tgl').value < iso(new Date())) note = ' · tanpa absen pulang (Plg Awal)';
+  }
   e.className = 'bd c-' + (k ? k[0] : '');
-  e.textContent = !k ? 'Belum diisi' : LBL[k] + (k === 'H' ? ` · ${r.masuk || '–'} – ${r.pulang || '–'}` : '');
+  e.textContent = (!k ? 'Belum diisi' : LBL[k] + (k === 'H' ? ` · ${r.masuk || '–'} – ${r.pulang || '–'}` : '')) + note;
 }
 function sync(c){
   const r = S.rows[c.dataset.id] ||= {}, d = c.dataset;
@@ -1017,7 +1097,7 @@ function statGuru(data, id, hk){
     const k = klas(r), a = mnt(r.masuk), b = mnt(r.pulang); if (k in c) c[k]++;
     const dnd = hitungDendaHari(r, r.tanggal, id);
     dendaTot += dnd.total;
-    if (dnd.telatMenit > 0){ telat++; telatMenit += dnd.telatMenit; }
+    if (dnd.telat){ telat++; telatMenit += dnd.telatMenit; }
     if (dnd.pulangAwal) pulangAwal++;
     if (a != null) ts.push(a);
     if (a != null && b != null && b > a) ws.push(b - a);
@@ -1051,20 +1131,23 @@ function svgGuruChart(days, map){
     const mIn = r ? mnt(r.masuk) : null;
     const dayLbl = `<text x="${x}" y="132" text-anchor="middle">${+d.slice(8)}</text>`;
     if (!k) return `<circle cx="${x}" cy="${bot - 4}" r="3" fill="var(--line)"/>${dayLbl}`;
+    if (r.autoTelat){
+      return `<rect x="${x-6}" y="${bot - 18}" width="12" height="14" rx="4" fill="var(--A)"/><text x="${x}" y="${bot - 8}" text-anchor="middle" style="fill:#fff;font-size:8px;font-weight:800">T</text><title>${d}: Tidak absen masuk (dianggap terlambat)</title>${dayLbl}`;
+    }
     if (k !== 'H' || mIn == null){
       const col = `var(--${k[0]})`;
-      return `<rect x="${x-6}" y="${bot - 18}" width="12" height="14" rx="4" fill="${col}"/><text x="${x}" y="${bot - 8}" text-anchor="middle" style="fill:#fff;font-size:8px;font-weight:800">${k[0]}</text>${dayLbl}`;
+      return `<rect x="${x-6}" y="${bot - 18}" width="12" height="14" rx="4" fill="${col}"/><text x="${x}" y="${bot - 8}" text-anchor="middle" style="fill:#fff;font-size:8px;font-weight:800">${k[0]}</text><title>${d}: ${LBL[k]}${r.autoAlpa ? ' otomatis' : ''}</title>${dayLbl}`;
     }
     const y = yOf(mIn), late = mIn > baseM + tol;
-    const col = late ? 'var(--A)' : 'var(--H)';
-    return `<line x1="${x}" y1="${bot}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="${x}" cy="${y}" r="4.5" fill="${col}"/><title>${d}: Datang ${r.masuk}${late ? ' (Terlambat)' : ' (Tepat)'}</title>${dayLbl}`;
+    const col = (late || r.autoPulangAwal) ? (late ? 'var(--A)' : 'var(--I)') : 'var(--H)';
+    return `<line x1="${x}" y1="${bot}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="${x}" cy="${y}" r="4.5" fill="${col}"/><title>${d}: Datang ${r.masuk}${late ? ' (Terlambat)' : ' (Tepat)'}${r.autoPulangAwal ? ' · Tidak absen pulang' : ''}</title>${dayLbl}`;
   }).join('');
 
   return `<div style="overflow-x:auto"><svg class="trend" style="min-width:480px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik jam datang guru">${grid}${refLine}${pts}</svg></div>
   <div class="lg" style="margin-top:6px">
     <span><i class="hc k-H"></i>Tepat Waktu (≤ ${CFG.jamMasuk})</span>
-    <span><i class="hc k-A"></i>Terlambat</span>
-    <span><i class="hc k-D"></i>Dinas / Izin / Sakit</span>
+    <span><i class="hc k-A"></i>Terlambat / Alpa / Tanpa Masuk (T)</span>
+    <span><i class="hc k-I"></i>Pulang Awal / Tanpa Pulang</span>
     <span style="color:var(--gold-ink);font-weight:700">--- Batas Masuk ${CFG.jamMasuk}</span>
   </div>`;
 }
@@ -1077,8 +1160,8 @@ async function loadTrk(){
   try {
     if (!S.guru.length) S.guru = await api('guru');
     if (!S.selGuru && S.guru.length) S.selGuru = S.guru[0].id;
-    const data = await api('absensi', {from:p.from, to:p.to}), ds = hari(p.from, p.to), hk = hariKerja(p.from, p.to) || 1;
-    const m = {}; data.forEach(r => m[r.id + '|' + r.tanggal] = r);
+    const rawData = await api('absensi', {from:p.from, to:p.to}), ds = hari(p.from, p.to), hk = hariKerja(p.from, p.to) || 1;
+    const { resMap: m, resList: data } = buildResolved(rawData, p.from, p.to);
     S.trkCache = {p, data, ds, hk, m};
     renderTrackGuru();
     renderTrackAll();
@@ -1110,11 +1193,11 @@ function renderTrackGuru(){
   const logRows = ds.map(d => {
     const r = map[d], k = r ? klas(r) : null, isWk = kerja(d), dow = new Date(d + 'T00:00:00').getDay();
     if (!isWk && !r) return '';
-    const dnd = r ? hitungDendaHari(r, d, g.id) : {total:0, telatMenit:0, pulangAwal:false, pulangAwalMenit:0, piket:isPiketDay(g.id, d), items:[]};
+    const dnd = r ? hitungDendaHari(r, d, g.id) : {total:0, telat:false, telatMenit:0, pulangAwal:false, pulangAwalMenit:0, piket:isPiketDay(g.id, d), items:[]};
     const dur = (r && mnt(r.masuk) != null && mnt(r.pulang) != null && mnt(r.pulang) > mnt(r.masuk)) ? jamTxt(mnt(r.pulang) - mnt(r.masuk)) : '–';
-    const stBadge = k ? `<span class="badge ${k[0]}">${LBL[k]}</span>` : `<span class="badge mut">${isWk ? 'Belum diisi' : 'Libur'}</span>`;
-    const telBadge = dnd.telatMenit > 0 ? ` <span class="badge A">+${dnd.telatMenit}m</span>` : '';
-    const paBadge = dnd.pulangAwal ? ` <span class="badge I">-${dnd.pulangAwalMenit}m</span>` : '';
+    const stBadge = k ? `<span class="badge ${k[0]}">${LBL[k]}${r.autoAlpa ? ' (Auto)' : ''}</span>` : `<span class="badge mut">${isWk ? 'Belum diisi' : 'Libur'}</span>`;
+    const telBadge = r?.autoTelat ? ` <span class="badge A">Tanpa Masuk</span>` : (dnd.telatMenit > 0 ? ` <span class="badge A">+${dnd.telatMenit}m</span>` : '');
+    const paBadge = r?.autoPulangAwal ? ` <span class="badge I">Tanpa Pulang</span>` : (dnd.pulangAwalMenit > 0 ? ` <span class="badge I">-${dnd.pulangAwalMenit}m</span>` : '');
     return `<tr>
       <td>${d.slice(8)}/${d.slice(5,7)} <span class="mut">(${HR[dow]})</span>${dnd.piket ? ' <span class="badge gold">Piket</span>' : ''}</td>
       <td>${stBadge}</td>
@@ -1122,7 +1205,7 @@ function renderTrackGuru(){
       <td>${r && r.pulang ? r.pulang : '–'}${paBadge}</td>
       <td>${dur}</td>
       <td style="font-weight:700;color:${dnd.total ? 'var(--A)' : 'var(--mut)'}">${dnd.total ? rp(dnd.total) : '·'}</td>
-      <td style="text-align:left;max-width:190px">${esc((r && r.ket) || dnd.items.map(i => i.jenis).join(', ') || '–')}</td>
+      <td style="text-align:left;max-width:210px">${esc((r && r.ket) || dnd.items.map(i => i.ket).join('; ') || '–')}</td>
     </tr>`;
   }).filter(Boolean).join('');
 
@@ -1201,10 +1284,10 @@ function renderTrackGuru(){
   $('#nextGuru').onclick = () => { S.selGuru = S.guru[(idx + 1) % S.guru.length].id; renderTrackGuru(); };
   $('#dlGuruCsv').onclick = () => {
     dl(`track_${g.nama.replace(/\W+/g,'_')}_${p.slug}.csv`, [
-      ['Tanggal','Hari','Kategori Guru','Piket','Status','Jam Datang','Jam Pulang','Telat (mnt)','Pulang Awal (mnt)','Denda (Rp)','Keterangan'],
+      ['Tanggal','Hari','Kategori Guru','Piket','Status','Jam Datang','Jam Pulang','Telat','Pulang Awal','Denda (Rp)','Keterangan'],
       ...ds.filter(d => kerja(d) || map[d]).map(d => {
-        const r = map[d], k = r ? klas(r) : null, dnd = r ? hitungDendaHari(r, d, g.id) : {total:0, telatMenit:0, pulangAwalMenit:0, piket:isPiketDay(g.id,d)};
-        return [d, HR_FULL[new Date(d+'T00:00:00').getDay()], JENIS_GURU[jn], dnd.piket?'Ya':'Tidak', k?LBL[k]:'Belum diisi', r?.masuk||'', r?.pulang||'', dnd.telatMenit, dnd.pulangAwalMenit, dnd.total, r?.ket||''];
+        const r = map[d], k = r ? klas(r) : null, dnd = r ? hitungDendaHari(r, d, g.id) : {total:0, telat:false, pulangAwal:false, piket:isPiketDay(g.id,d), items:[]};
+        return [d, HR_FULL[new Date(d+'T00:00:00').getDay()], JENIS_GURU[jn], dnd.piket?'Ya':'Tidak', k?LBL[k]:'Belum diisi', r?.masuk||'', r?.pulang||'', dnd.telat?'Ya':'Tidak', dnd.pulangAwal?'Ya':'Tidak', dnd.total, (r?.ket || dnd.items.map(i=>i.ket).join('; '))];
       })
     ]);
   };
@@ -1215,7 +1298,8 @@ function renderTrackAll(){
   const {ds, m} = S.trkCache;
   $('#trk').innerHTML = `<thead><tr><th>Guru</th>${ds.map(d => `<th>${+d.slice(8)}</th>`).join('')}</tr></thead><tbody>` + S.guru.map(g => `<tr><td class="tk-link" data-gid="${esc(g.id)}">${esc(g.nama)}</td>${ds.map(d => {
     const r = m[g.id + '|' + d], k = r ? klas(r) : null, we = !kerja(d);
-    return `<td><i class="hc k-${k || 0}${we ? ' we' : ''}" data-t="${esc(g.nama)} · ${d.slice(8)}/${d.slice(5,7)} · ${k ? LBL[k] + (r.masuk ? ' ' + r.masuk : '') + (r.pulang ? '–' + r.pulang : '') : (we ? 'Libur' : 'Belum diisi')}"></i></td>`;
+    const extra = r?.autoAlpa ? ' (Alpa otomatis)' : (r?.autoTelat ? ' (Tanpa absen masuk → Telat)' : (r?.autoPulangAwal ? ' (Tanpa absen pulang → Plg Awal)' : ''));
+    return `<td><i class="hc k-${k || 0}${we ? ' we' : ''}" data-t="${esc(g.nama)} · ${d.slice(8)}/${d.slice(5,7)} · ${k ? LBL[k] + (r.masuk ? ' ' + r.masuk : '') + (r.pulang ? '–' + r.pulang : '') + extra : (we ? 'Libur' : 'Belum diisi')}"></i></td>`;
   }).join('')}</tr>`).join('') + '</tbody>';
 }
 $('#trk').onclick = e => {
@@ -1242,8 +1326,8 @@ async function loadPiket(){
   $('#piketBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
     if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from:p.from, to:p.to});
-    const map = {}; data.forEach(r => map[r.id + '|' + r.tanggal] = r);
+    const rawData = await api('absensi', {from:p.from, to:p.to});
+    const { resMap: map } = buildResolved(rawData, p.from, p.to);
     const idsToday = CFG.piket.jadwal[dow] || [];
     const logs = getPiketLogs(), logToday = logs[td] || {gerbang:false, bersih:false, kbm:false, catatan:''};
     const acuanPiket = CFG.piket.gunakanJamPiket ? CFG.piket.jamMasukPiket : CFG.jamMasuk;
@@ -1251,7 +1335,7 @@ async function loadPiket(){
     const todayCards = idsToday.length ? idsToday.map(id => {
       const g = S.guru.find(x => x.id === id); if (!g) return '';
       const r = map[id + '|' + td], k = r ? klas(r) : null;
-      const mIn = r ? mnt(r.masuk) : null, telPiket = r && r.sd === 'H' && mIn != null && mIn > (mnt(acuanPiket) + Number(CFG.denda.toleransiMenit || 0));
+      const mIn = r ? mnt(r.masuk) : null, telPiket = r && (r.autoTelat || (r.sd === 'H' && mIn != null && mIn > (mnt(acuanPiket) + Number(CFG.denda.toleransiMenit || 0))));
       return `<div class="pk-pill" style="padding:8px 12px">
         <span class="av" style="width:30px;height:30px;font-size:11px">${esc(ini(g.nama))}</span>
         <span>${esc(g.nama)}</span>
@@ -1358,7 +1442,8 @@ async function loadDenda(){
   $('#dendaBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
     if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from:p.from, to:p.to});
+    const rawData = await api('absensi', {from:p.from, to:p.to});
+    const { resList: data } = buildResolved(rawData, p.from, p.to);
     const paidMap = getPaidMap();
 
     let totAll = 0, totLunas = 0, totTelatKat = 0, totPulangAwalKat = 0, totAlpaKat = 0, totPiketKat = 0, totLainKat = 0;
@@ -1368,7 +1453,7 @@ async function loadDenda(){
       const details = [];
       rs.forEach(r => {
         const dnd = hitungDendaHari(r, r.tanggal, g.id);
-        if (dnd.telatMenit > 0) jmlTelat++;
+        if (dnd.telat) jmlTelat++;
         if (dnd.pulangAwal) jmlPulangAwal++;
         if (klas(r) === 'A') jmlAlpa++;
         if (dnd.total > 0){
@@ -1410,7 +1495,7 @@ async function loadDenda(){
     $('#dendaBox').innerHTML = `
       ${!CFG.denda.aktif ? '<div class="card" style="border-color:var(--I)"><b>Sistem denda sedang nonaktif.</b> Aktifkan kembali di menu Pengaturan untuk menghitung akumulasi denda.</div>' : ''}
       <div class="kp">
-        <div class="kc rise" style="--i:1;--c:var(--A)"><b>${rp(totAll)}</b><span>Total Akumulasi Denda</span><small>Sistem Tarif Flat · Periode 26–25</small></div>
+        <div class="kc rise" style="--i:1;--c:var(--A)"><b>${rp(totAll)}</b><span>Total Akumulasi Denda</span><small>Tarif Flat · Periode 26–25</small></div>
         <div class="kc rise" style="--i:2;--c:var(--H)"><b>${rp(totLunas)}</b><span>Sudah Disetor / Lunas</span><small>Sisa: ${rp(totAll - totLunas)}</small></div>
         <div class="kc rise" style="--i:3;--c:var(--I)"><b>${rp(totTelatKat + totPulangAwalKat)}</b><span>Telat & Pulang Awal</span><small>Telat ${rp(totTelatKat)} · Pulang ${rp(totPulangAwalKat)}</small></div>
         <div class="kc rise" style="--i:4;--c:var(--pri)"><b>${disiplin} / ${rows.length}</b><span>Guru 0 Denda</span><small>Bebas pelanggaran</small></div>
@@ -1501,7 +1586,8 @@ async function loadGuru(){
   $('#gLabel').innerHTML = p.label; $('#gl').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
     if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from:p.from, to:p.to}), hk = hariKerja(p.from, p.to) || 1;
+    const rawData = await api('absensi', {from:p.from, to:p.to}), hk = hariKerja(p.from, p.to) || 1;
+    const { resList: data } = buildResolved(rawData, p.from, p.to);
     S.gData = {data, from:p.from, to:p.to, hk, p};
     $('#gl').innerHTML = S.guru.map((g, i) => {
       const s = statGuru(data, g.id, hk), jn = getJenisGuru(g.id);
@@ -1541,7 +1627,7 @@ function bukaProfil(id){
       <div class="kc rise" style="--i:3;--c:var(--I)"><b>${c.I + c.ID + c.IP}</b><span>Izin</span></div>
       <div class="kc rise" style="--i:4;--c:var(--A)"><b>${rp(s.dendaTot)}</b><span>Akumulasi Denda</span></div>
     </div>
-    <div class="card"><h3>Ringkasan periode (26 – 25)</h3><p style="margin:0">Rata-rata datang <b>${jm(s.datang)}</b> · rata-rata jam kerja <b>${s.kerja == null ? '–' : jamTxt(s.kerja)}</b> · Terlambat <b>${s.telat}x</b> · Pulang awal <b>${s.pulangAwal}x</b></p></div>
+    <div class="card"><h3>Ringkasan periode (26 – 25)</h3><p style="margin:0">Rata-rata datang <b>${jm(s.datang)}</b> · rata-rata jam kerja <b>${s.kerja == null ? '–' : jamTxt(s.kerja)}</b> · Terlambat <b>${s.telat}x</b> · Pulang awal <b>${s.pulangAwal}x</b> · Alpa <b>${c.A}x</b></p></div>
     <div class="card"><h3>Kalender kehadiran</h3><div class="hm">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h => `<b class="hh">${h}</b>`).join('')}${'<i></i>'.repeat(off)}${ds.map(d => { const r = m[d], k = r ? klas(r) : null;
       return `<span class="hd${k ? ' k-' + k : ''}${kerja(d) ? '' : ' we'}" title="${d}${r ? ' · ' + LBL[k] : ''}">${+d.slice(8)}<small>${k || ''}</small></span>`; }).join('')}</div></div>
     <div class="card"><h3>Izin, sakit, dinas, alpa</h3><ul>${riw.length ? riw.join('') : '<li class="mut">Tidak ada pada periode ini</li>'}</ul></div>`;
@@ -1558,16 +1644,18 @@ async function loadWk(){
   if (!days.length){ $('#wb').innerHTML = '<tr><td>Pilih minimal 1 hari kerja di Pengaturan.</td></tr>'; return; }
   const from = iso(days[0]), to = iso(days[days.length - 1]), a = days[0], b = days[days.length - 1];
   $('#wLabel').innerHTML = `Minggu ${a.getDate()} ${BLN3[a.getMonth()]}<small>s.d. ${b.getDate()} ${BLN3[b.getMonth()]} ${b.getFullYear()}</small>`;
-  $('#wNote').textContent = `Jam kerja = jam pulang − jam datang. Titik emas = datang lewat jam masuk (${CFG.jamMasuk}). Target ${CFG.jamTarget} jam/hari.`;
+  $('#wNote').textContent = `Jam kerja = jam pulang − jam datang. Titik emas = datang terlambat / tidak absen masuk. Target ${CFG.jamTarget} jam/hari.`;
   $('#wb').innerHTML = '<tr><td colspan="9">Memuat…</td></tr>';
   try {
     if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from, to}), target = Number(CFG.jamTarget || 7) * 60 * days.length;
+    const rawData = await api('absensi', {from, to}), target = Number(CFG.jamTarget || 7) * 60 * days.length;
+    const { resMap: map } = buildResolved(rawData, from, to);
     S.wkData = {days: days.map(iso), rows: S.guru.map(g => {
       let tot = 0, telat = 0;
       const cells = days.map(d => {
-        const r = data.find(x => x.id === g.id && x.tanggal === iso(d)); if (!r) return {t:'·'};
-        const x = mnt(r.masuk), y = mnt(r.pulang), k = klas(r), late = r.sd === 'H' && x != null && x > mnt(CFG.jamMasuk) + Number(CFG.denda.toleransiMenit || 0);
+        const dt = iso(d), r = map[g.id + '|' + dt]; if (!r) return {t:'·'};
+        const x = mnt(r.masuk), y = mnt(r.pulang), k = klas(r);
+        const late = r.autoTelat || (r.sd === 'H' && x != null && x > mnt(CFG.jamMasuk) + Number(CFG.denda.toleransiMenit || 0));
         if (late) telat++;
         if (x != null && y != null && y > x){ tot += y - x; return {t:jamTxt(y - x), k, late}; }
         return {t:k || '·', k, late};
@@ -1590,7 +1678,8 @@ async function loadRep(){
   $('#rep').innerHTML = '<tr><td colspan="9">Memuat…</td></tr>';
   try {
     if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from:p.from, to:p.to}), hk = hariKerja(p.from, p.to) || 1;
+    const rawData = await api('absensi', {from:p.from, to:p.to}), hk = hariKerja(p.from, p.to) || 1;
+    const { resList: data } = buildResolved(rawData, p.from, p.to);
     S.repData = S.guru.map(g => {
       const c = Object.fromEntries(KOL.map(k => [k, 0]));
       data.filter(r => r.id === g.id).forEach(r => { const k = klas(r); if (k in c) c[k]++; });
@@ -1662,7 +1751,7 @@ async function loadSet(){
     <div class="card hero rise">
       <div style="flex:1">
         <div style="font-size:19px;font-weight:800">Pengaturan Kategori Guru, Denda Flat & Piket</div>
-        <p>Atur status Guru Tetap / Tidak Tetap / Honorer beserta tarif denda flat (terlambat, pulang awal, alpa) dan jadwal piket.</p>
+        <p>Atur status Guru Tetap / Tidak Tetap / Honorer, tarif denda flat, aturan otomatis data tidak absen, dan jadwal piket.</p>
       </div>
       <button class="btn gold" id="saveAllCfg">Simpan Pengaturan</button>
     </div>
@@ -1683,16 +1772,28 @@ async function loadSet(){
 
     <div class="card rise" style="--i:2">
       <div class="card-head">
-        <h3>2. Pengaturan Denda Flat Per Jenis Guru / Karyawan</h3>
+        <h3>2. Pengaturan Denda Flat & Aturan Tidak Absen</h3>
         <span class="badge gold">Sistem Tarif Flat</span>
       </div>
       <div class="set-grid" style="margin-bottom:12px">
         <label class="sw"><span>Aktifkan Perhitungan Denda Otomatis</span><input type="checkbox" id="cfgDendaAktif"${d.aktif?' checked':''}></label>
         <label class="sw"><span>Aktifkan Denda Pulang Sebelum ${CFG.jamPulang}</span><input type="checkbox" id="cfgPulangAktif"${d.pulangAwalAktif?' checked':''}></label>
-      </div>
-      <div style="max-width:300px;margin-bottom:14px">
-        <label class="f" for="cfgTol">Toleransi Keterlambatan (Menit)</label>
-        <input type="number" id="cfgTol" min="0" value="${d.toleransiMenit}">
+        <label class="sw">
+          <span>Otomatisasi Data Tidak Absen<small>Tidak masuk & pulang = Alpa · Hanya salah satu = Telat / Pulang Awal</small></span>
+          <input type="checkbox" id="cfgAutoTidakAbsen"${d.autoTidakAbsen?' checked':''}>
+        </label>
+        <label class="sw">
+          <span>Hanya Evaluasi Alpa di Hari Sekolah Aktif<small>Mencegah tanggal merah di hari kerja terhitung Alpa massal</small></span>
+          <input type="checkbox" id="cfgHanyaAktif"${d.hanyaHariAdaAbsen?' checked':''}>
+        </label>
+        <label class="sw">
+          <span>Wajib Ada Jam Masuk/Pulang<small>Status "Hadir" tanpa jam dianggap tidak absen pada sesi tsb</small></span>
+          <input type="checkbox" id="cfgWajibJam"${d.wajibJam?' checked':''}>
+        </label>
+        <div style="padding:4px 0">
+          <label class="f" for="cfgTol">Toleransi Keterlambatan (Menit)</label>
+          <input type="number" id="cfgTol" min="0" value="${d.toleransiMenit}">
+        </div>
       </div>
       <div class="grid3">${tarifCards}</div>
     </div>
@@ -1746,6 +1847,9 @@ async function loadSet(){
     CFG.denda = {
       aktif: $('#cfgDendaAktif').checked,
       pulangAwalAktif: $('#cfgPulangAktif').checked,
+      autoTidakAbsen: $('#cfgAutoTidakAbsen').checked,
+      hanyaHariAdaAbsen: $('#cfgHanyaAktif').checked,
+      wajibJam: $('#cfgWajibJam').checked,
       toleransiMenit: Math.max(0, +$('#cfgTol').value || 0),
       tarif: newTarif
     };
