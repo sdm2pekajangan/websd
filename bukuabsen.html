@@ -31,7 +31,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Plus Jakarta
 button,a,[role=button]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 
-/* ===== HEADER ELEGAN ===== */
 header{
   position:relative;overflow:hidden;
   background:radial-gradient(circle at 88% 18%, rgba(201,162,39,.22), transparent 42%),linear-gradient(135deg,#153527 0%,#1b4332 48%,#2d6a4f 100%);
@@ -49,7 +48,6 @@ h1{font-size:21px;font-weight:800;margin:0;letter-spacing:-.35px}
 
 main{max-width:1020px;margin:-38px auto 0;padding:0 16px;position:relative;z-index:2}
 
-/* ===== NAVIGASI TAB ===== */
 .seg{
   display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;
   background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px;
@@ -67,7 +65,6 @@ main{max-width:1020px;margin:-38px auto 0;padding:0 16px;position:relative;z-ind
 @media(prefers-color-scheme:dark){.seg button[aria-selected=true]{background:var(--pri);color:var(--onpri)}}
 .seg button:active,.btn:active{transform:scale(.97)}
 
-/* ===== KOMPONEN UMUM ===== */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .card-head h3{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -112,7 +109,6 @@ h3{margin:0 0 8px;font-size:16px;font-weight:700}
 h4{margin:12px 0 6px;font-size:13px;color:var(--mut);font-weight:700}
 ul{margin:0;padding-left:18px;font-size:14px}
 
-/* ===== HERO & KPI ===== */
 .hero{
   display:flex;align-items:center;gap:16px;flex-wrap:wrap;
   background:radial-gradient(circle at 90% 20%,rgba(201,162,39,.18),transparent 45%),linear-gradient(135deg,#1b4332,#2d6a4f);
@@ -131,7 +127,6 @@ ul{margin:0;padding-left:18px;font-size:14px}
 .kc b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.3px}.kc span{font-size:12.5px;color:var(--mut);font-weight:500}
 .kc small{display:block;margin-top:3px;font-size:11.5px;color:var(--mut)}
 
-/* ===== INFOGRAFIK SVG ===== */
 .infogrid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
 @media(min-width:740px){.infogrid{grid-template-columns:1.35fr 1fr}}
 .trend{width:100%;height:auto;display:block}
@@ -143,7 +138,6 @@ ul{margin:0;padding-left:18px;font-size:14px}
 .dl-left{display:flex;align-items:center;gap:8px;font-weight:600}
 .dl-dot{width:10px;height:10px;border-radius:3px;flex:none}
 
-/* ===== ABSEN HARIAN ===== */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--soft);border-radius:12px;padding:9px;text-align:center}
 .stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--mut)}
@@ -174,14 +168,12 @@ ul{margin:0;padding-left:18px;font-size:14px}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:10;box-shadow:0 -4px 20px rgba(0,0,0,.08)}
 .bar .in{max-width:1020px;margin:auto;display:flex;gap:10px}.bar .btn{flex:1}
 
-/* ===== NAV PERIODE & SUB-TABS ===== */
 .nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nav b{text-align:center;flex:1;font-size:15.5px}.nav small{display:block;font-weight:500;color:var(--mut);font-size:12.5px}
 .subseg{display:inline-flex;background:var(--soft);padding:4px;border-radius:12px;gap:4px;margin-bottom:14px}
 .subseg button{border:0;background:none;color:var(--mut);font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;padding:8px 14px;border-radius:9px;cursor:pointer;transition:all .15s}
 .subseg button.on{background:var(--card);color:var(--pri2);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 
-/* ===== TABEL ===== */
 .tw{overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;min-width:660px;font-size:13.5px}
 th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line)}
@@ -194,7 +186,6 @@ tbody tr:hover td{background:var(--card2)}
 .pb{flex:1;height:8px;background:var(--soft);border-radius:9px;overflow:hidden}.pb i{display:block;height:100%;background:var(--pri);border-radius:9px;transition:width .5s}
 .c-H{color:var(--H)}.c-I{color:var(--I)}.c-S{color:var(--S)}.c-A{color:var(--A)}.c-D{color:var(--D)}
 
-/* ===== TRACKER HEATMAP & KALENDER ===== */
 .tk{min-width:0;width:max-content}
 .tk th,.tk td{padding:4px 3px;border:0;font-size:11px}
 .tk td:first-child,.tk th:first-child{padding:4px 10px 4px 12px;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
@@ -214,7 +205,6 @@ tbody tr:hover td{background:var(--card2)}
 .hd.k-H,.hd.k-D,.hd.k-I,.hd.k-S,.hd.k-A,.hd.k-ID,.hd.k-IP{color:var(--onpri)}
 .hd.today{box-shadow:0 0 0 2px var(--gold)}
 
-/* ===== GURU LIST & PIKET ===== */
 .gc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;min-height:66px;font:inherit;color:inherit;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s var(--ease-out),border-color .15s}
 .gc:hover{border-color:var(--pri)}
 .gc:active{transform:scale(.985)}
@@ -227,7 +217,6 @@ tbody tr:hover td{background:var(--card2)}
 .pk-chips{display:flex;flex-wrap:wrap;gap:6px}
 .pk-pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:5px 10px;border-radius:99px;font-size:12.5px;font-weight:600}
 
-/* ===== PENGATURAN & TARIF 3 KATEGORI ===== */
 .set-grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:640px){.set-grid{grid-template-columns:1fr 1fr}}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;font-size:13.5px;font-weight:600}
@@ -250,13 +239,11 @@ tbody tr:hover td{background:var(--card2)}
 .ga-seg.t-tidak_tetap input:checked+span{background:var(--I)}
 .ga-seg.t-honorer input:checked+span{background:var(--S)}
 
-/* ===== MODAL DETAIL ===== */
 .modal{position:fixed;inset:0;background:rgba(12,20,16,.55);backdrop-filter:blur(4px);z-index:30;display:none;place-items:center;padding:16px}
 .modal.on{display:grid}
 .mbox{width:100%;max-width:640px;max-height:86vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
 
-/* ===== TOAST & SKELETON ===== */
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:40;max-width:90%;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .sk{height:92px;border-radius:var(--r);background:linear-gradient(90deg,var(--soft),var(--card),var(--soft));background-size:200% 100%;animation:sh 1.2s infinite;margin-bottom:12px}
@@ -298,10 +285,8 @@ tbody tr:hover td{background:var(--card2)}
     <button role="tab" id="tS" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Pengaturan</button>
   </nav>
 
-  <!-- 1. DASBOR -->
   <section id="vD"><div id="dash"></div></section>
 
-  <!-- 2. ABSEN HARIAN -->
   <section id="vA" hidden>
     <div class="card">
       <div class="row">
@@ -315,7 +300,6 @@ tbody tr:hover td{background:var(--card2)}
     <div id="list"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
   </section>
 
-  <!-- 3. TRACK KEHADIRAN GURU (26 - 25) -->
   <section id="vT" hidden>
     <div class="card nav">
       <button class="btn ghost ic" id="tprev" aria-label="Periode sebelumnya">‹</button>
@@ -326,9 +310,7 @@ tbody tr:hover td{background:var(--card2)}
       <button type="button" id="tSubGuru" class="on">Track Guru Tertentu</button>
       <button type="button" id="tSubAll">Matriks Semua Guru</button>
     </div>
-
     <div id="tViewGuru"></div>
-
     <div id="tViewAll" hidden>
       <div class="card">
         <div class="card-head">
@@ -341,7 +323,7 @@ tbody tr:hover td{background:var(--card2)}
           <span><i class="hc k-D"></i>Dinas</span>
           <span><i class="hc k-I"></i>Izin</span>
           <span><i class="hc k-S"></i>Sakit</span>
-          <span><i class="hc k-A"></i>Alpa (termasuk tidak absen masuk & pulang)</span>
+          <span><i class="hc k-A"></i>Alpa</span>
           <span><i class="hc"></i>Belum diisi / Libur</span>
         </p>
         <p class="mut">Ketuk kotak untuk melihat detail jam hadir. Kotak pudar = hari libur.</p>
@@ -349,10 +331,8 @@ tbody tr:hover td{background:var(--card2)}
     </div>
   </section>
 
-  <!-- 4. PIKET -->
   <section id="vK" hidden><div id="piketBox"></div></section>
 
-  <!-- 5. DENDA AKUMULASI -->
   <section id="vF" hidden>
     <div class="card nav">
       <button class="btn ghost ic" id="fprev" aria-label="Periode sebelumnya">‹</button>
@@ -362,14 +342,12 @@ tbody tr:hover td{background:var(--card2)}
     <div id="dendaBox"></div>
   </section>
 
-  <!-- 6. GURU & PROFIL -->
   <section id="vG" hidden>
     <div class="card nav"><button class="btn ghost ic" id="gprev" aria-label="Periode sebelumnya">‹</button><b id="gLabel"></b><button class="btn ghost ic" id="gnext" aria-label="Periode berikutnya">›</button></div>
     <div id="gl"></div>
   </section>
   <section id="vP" hidden><div id="prof"></div></section>
 
-  <!-- 7. JAM MINGGUAN -->
   <section id="vW" hidden>
     <div class="card nav"><button class="btn ghost ic" id="wprev" aria-label="Minggu sebelumnya">‹</button><b id="wLabel"></b><button class="btn ghost ic" id="wnext" aria-label="Minggu berikutnya">›</button></div>
     <div class="card">
@@ -379,7 +357,6 @@ tbody tr:hover td{background:var(--card2)}
     </div>
   </section>
 
-  <!-- 8. REKAP BULANAN (26 - 25) -->
   <section id="vL" hidden>
     <div class="card nav">
       <button class="btn ghost ic" id="prev" aria-label="Periode sebelumnya">‹</button>
@@ -388,7 +365,7 @@ tbody tr:hover td{background:var(--card2)}
     </div>
     <div class="card">
       <div class="tw"><table><thead><tr><th>Guru</th><th title="Hadir">H</th><th title="Dinas">D</th><th title="Izin sehari penuh">I</th><th title="Izin saat datang">ID</th><th title="Izin saat pulang">IP</th><th title="Sakit">S</th><th title="Alpa">A</th><th>Kehadiran</th></tr></thead><tbody id="rep"></tbody></table></div>
-      <p class="mut">Periode dihitung dari tgl 26 bulan sebelumnya s.d. tgl 25 bulan berjalan. H & D bernilai 1; ID & IP bernilai 0,5. Tidak absen masuk & pulang otomatis terhitung Alpa (A).</p>
+      <p class="mut">Periode dihitung dari tgl 26 bulan sebelumnya s.d. tgl 25 bulan berjalan. H & D bernilai 1; ID & IP bernilai 0,5.</p>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="csv" style="flex:1">Unduh rekap bulanan (CSV)</button>
         <button class="btn ghost" id="csv2" style="flex:1">Unduh data harian lengkap (CSV)</button>
@@ -396,7 +373,6 @@ tbody tr:hover td{background:var(--card2)}
     </div>
   </section>
 
-  <!-- 9. PENGATURAN DENDA, KATEGORI GURU & PIKET -->
   <section id="vS" hidden><div id="setBox"></div></section>
 </main>
 
@@ -428,9 +404,9 @@ const DEFAULT_CFG = {
   denda: {
     aktif: true,
     pulangAwalAktif: true,
-    autoTidakAbsen: true,    // tidak absen masuk & pulang -> Alpa; salah satu -> Telat / Pulang Awal
-    hanyaHariAdaAbsen: true, // lindungi hari libur nasional (hari kerja tanpa ada 1 pun absensi)
-    wajibJam: false,         // jika true, status 'H' tanpa jam dianggap tidak absen
+    autoTidakAbsen: true,
+    hanyaHariAdaAbsen: true,
+    wajibJam: false,
     toleransiMenit: 5,
     tarif: {
       tetap:       { telat: 10000, pulangAwal: 10000, alpa: 25000, izinPenuh: 0, izinParsial: 0, piketTelat: 5000, piketAlpa: 15000 },
@@ -453,50 +429,53 @@ const DEFAULT_CFG = {
   }
 };
 
+function mergeCfg(src, fallback){
+  const base = fallback || DEFAULT_CFG;
+  if (!src) return structuredClone(base);
+  const defT = DEFAULT_CFG.denda.tarif;
+  const rawT = (src.denda && src.denda.tarif) || {};
+  return {
+    ...base,
+    sekolah: src.sekolah || base.sekolah,
+    hariKerja: Array.isArray(src.hariKerja) && src.hariKerja.length ? src.hariKerja : base.hariKerja,
+    jamMasuk: src.jamMasuk || base.jamMasuk,
+    jamPulang: src.jamPulang || base.jamPulang,
+    jamTarget: src.jamTarget || base.jamTarget,
+    jenisGuru: {...(src.jenisGuru || {})},
+    denda: {
+      aktif: src.denda?.aktif ?? base.denda.aktif,
+      pulangAwalAktif: src.denda?.pulangAwalAktif ?? base.denda.pulangAwalAktif,
+      autoTidakAbsen: src.denda?.autoTidakAbsen ?? base.denda.autoTidakAbsen,
+      hanyaHariAdaAbsen: src.denda?.hanyaHariAdaAbsen ?? base.denda.hanyaHariAdaAbsen,
+      wajibJam: src.denda?.wajibJam ?? base.denda.wajibJam,
+      toleransiMenit: src.denda?.toleransiMenit ?? base.denda.toleransiMenit,
+      tarif: {
+        tetap:       {...defT.tetap,       ...(rawT.tetap || {})},
+        tidak_tetap: {...defT.tidak_tetap, ...(rawT.tidak_tetap || {})},
+        honorer:     {...defT.honorer,     ...(rawT.honorer || {})}
+      }
+    },
+    piket: {
+      ...base.piket, ...(src.piket || {}),
+      jadwal: {...base.piket.jadwal, ...(src.piket?.jadwal || {})},
+      tugas: {...base.piket.tugas, ...(src.piket?.tugas || {})}
+    }
+  };
+}
 function loadCfg(){
   try {
     const raw = JSON.parse(localStorage.getItem('absen_cfg_v3') || 'null');
     const prev = !raw ? JSON.parse(localStorage.getItem('absen_cfg_v2') || 'null') : null;
-    const src = raw || prev;
-    if (!src) return structuredClone(DEFAULT_CFG);
-    const defT = DEFAULT_CFG.denda.tarif;
-    const rawT = (raw && raw.denda && raw.denda.tarif) || {};
-    return {
-      ...DEFAULT_CFG,
-      sekolah: src.sekolah || DEFAULT_CFG.sekolah,
-      hariKerja: Array.isArray(src.hariKerja) && src.hariKerja.length ? src.hariKerja : DEFAULT_CFG.hariKerja,
-      jamMasuk: src.jamMasuk || DEFAULT_CFG.jamMasuk,
-      jamPulang: src.jamPulang || DEFAULT_CFG.jamPulang,
-      jamTarget: src.jamTarget || DEFAULT_CFG.jamTarget,
-      jenisGuru: {...(src.jenisGuru || {})},
-      denda: {
-        aktif: src.denda?.aktif ?? DEFAULT_CFG.denda.aktif,
-        pulangAwalAktif: raw ? (src.denda?.pulangAwalAktif ?? true) : DEFAULT_CFG.denda.pulangAwalAktif,
-        autoTidakAbsen: src.denda?.autoTidakAbsen ?? DEFAULT_CFG.denda.autoTidakAbsen,
-        hanyaHariAdaAbsen: src.denda?.hanyaHariAdaAbsen ?? DEFAULT_CFG.denda.hanyaHariAdaAbsen,
-        wajibJam: src.denda?.wajibJam ?? DEFAULT_CFG.denda.wajibJam,
-        toleransiMenit: src.denda?.toleransiMenit ?? DEFAULT_CFG.denda.toleransiMenit,
-        tarif: {
-          tetap:       {...defT.tetap,       ...(rawT.tetap || {})},
-          tidak_tetap: {...defT.tidak_tetap, ...(rawT.tidak_tetap || {})},
-          honorer:     {...defT.honorer,     ...(rawT.honorer || {})}
-        }
-      },
-      piket: {
-        ...DEFAULT_CFG.piket, ...(src.piket || {}),
-        jadwal: {...DEFAULT_CFG.piket.jadwal, ...(src.piket?.jadwal || {})},
-        tugas: {...DEFAULT_CFG.piket.tugas, ...(src.piket?.tugas || {})}
-      }
-    };
+    return mergeCfg(raw || prev, DEFAULT_CFG);
   } catch { return structuredClone(DEFAULT_CFG); }
 }
 let CFG = loadCfg();
-const saveCfg = () => {
+const saveCfgLocal = () => {
   localStorage.setItem('absen_cfg_v3', JSON.stringify(CFG));
   $('#brand').textContent = CFG.sekolah || NAMA_SEKOLAH;
 };
 
-/* ===== UTIL ===== */
+/* ===== UTIL & NORMALISASI DATA SHEET ===== */
 const $ = s => document.querySelector(s), pad = n => String(n).padStart(2,'0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"' :'&quot;',"'":'&#39;'}[c]));
@@ -511,15 +490,52 @@ const BLN3 = BLN.map(b => b.slice(0,3));
 const HR = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const HR_FULL = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 
+function normTanggal(v){
+  const s = String(v || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (m) return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  return s;
+}
+function normJam(v){
+  const s = String(v || '').trim().replace('.', ':');
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  return m ? `${pad(m[1])}:${m[2]}` : '';
+}
+function normSt(v){
+  const s = String(v || '').trim().toUpperCase();
+  if (!s) return '';
+  if (s === 'H' || s === 'HADIR' || s === 'MASUK') return 'H';
+  if (s === 'I' || s === 'IZIN' || s === 'IJIN') return 'I';
+  if (s === 'S' || s === 'SAKIT') return 'S';
+  if (s === 'A' || s === 'ALPA' || s === 'ALPHA' || s === 'TK') return 'A';
+  if (s === 'D' || s === 'DINAS' || s === 'DL' || s === 'TUGAS') return 'D';
+  return s[0];
+}
+function normalizeAbsensiRows(raw){
+  const byId = new Set(S.guru.map(g => String(g.id).trim()));
+  const byName = new Map(S.guru.map(g => [String(g.nama).trim().toLowerCase(), String(g.id).trim()]));
+  return (raw || []).map(r => {
+    let id = String(r.id ?? '').trim();
+    const nama = String(r.nama ?? '').trim();
+    if ((!id || !byId.has(id)) && nama && byName.has(nama.toLowerCase())) id = byName.get(nama.toLowerCase());
+    const masuk = normJam(r.masuk), pulang = normJam(r.pulang);
+    let sd = normSt(r.sd), sp = normSt(r.sp);
+    if (!sd && masuk) sd = 'H';
+    if (!sp && pulang) sp = 'H';
+    return { ...r, id, nama, tanggal: normTanggal(r.tanggal), sd, masuk, sp, pulang, ket: String(r.ket || '').trim() };
+  }).filter(r => r.tanggal && r.id);
+}
+
 function toast(t){
   const e = $('#toast'); e.textContent = t; e.classList.add('on');
-  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600);
+  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2700);
 }
 function openModal(html){ $('#mbox').innerHTML = html; $('#modal').classList.add('on'); }
 function closeModal(){ $('#modal').classList.remove('on'); }
 $('#modal').onclick = e => { if (e.target === $('#modal')) closeModal(); };
 
-/* Periode laporan: tgl 26 bulan sebelumnya s.d. tgl 25 bulan berjalan */
 function periode(y, m){ return { from: iso(new Date(y, m-1, 26)), to: iso(new Date(y, m, 25)) }; }
 function periodeInfo(y, m){
   const end = new Date(y, m, 1), {from, to} = periode(end.getFullYear(), end.getMonth());
@@ -543,7 +559,7 @@ function dl(nama, baris){
   a.download = nama; a.click();
 }
 
-/* ===== API & DEMO FALLBACK ===== */
+/* ===== API, SINKRONISASI SHEETS & DEMO ===== */
 let FORCE_DEMO = false;
 async function api(action, p = {}, body){
   if (!API_URL || FORCE_DEMO) return demo(action, p, body);
@@ -554,6 +570,45 @@ async function api(action, p = {}, body){
   if (!j.ok) throw new Error(j.error);
   return j.data;
 }
+
+async function fetchGuru(){
+  if (!S.guru.length){
+    const g = await api('guru');
+    S.guru = (g || []).map(x => ({...x, id: String(x.id || '').trim(), nama: String(x.nama || '').trim()}));
+  }
+  return S.guru;
+}
+
+async function fetchAbsensi(from, to){
+  await fetchGuru();
+  const raw = await api('absensi', {from, to});
+  return normalizeAbsensiRows(raw);
+}
+
+async function syncMeta(force = false){
+  if (S.metaLoaded && !force) return;
+  try {
+    const m = await api('bootstrap');
+    S.metaLoaded = true;
+    S.sheetSyncOk = true;
+    if (m.cfg){
+      CFG = mergeCfg(m.cfg, DEFAULT_CFG);
+      saveCfgLocal();
+    }
+    if (m.piketLogs && typeof m.piketLogs === 'object'){
+      const localPk = getPiketLogs();
+      localStorage.setItem('absen_piket_log_v1', JSON.stringify({...localPk, ...m.piketLogs}));
+    }
+    if (m.dendaBayar && typeof m.dendaBayar === 'object'){
+      localStorage.setItem('absen_denda_paid_v1', JSON.stringify(m.dendaBayar));
+    }
+    $('#mode').textContent = (API_URL && !FORCE_DEMO) ? 'Sinkron Sheets ✓' : 'Mode demo';
+  } catch (err) {
+    S.sheetSyncOk = false;
+    if (API_URL && !FORCE_DEMO) $('#mode').textContent = 'Sheets (Lokal)';
+  }
+}
+
 function seedDemoIfEmpty(){
   if (localStorage.getItem('demoAbs')) return;
   const gList = ['M. Fatchurrahman, ST','M. Febriyanto, S.Pd,SD','Dodik Suprayogi, S.Pd','Qotrun Nada, S.Pd','Sri Hanah, S.Pd.SD','Dewi Maziyah, S.Pd','Nur Khamidah, S.Pd','Ratna Widya Mariana, S.Pd','Irfan Aditya Tantra, S.Pd.OR','Riviani','Nafin Nafisa H','Nikmatul Maghfiroh','Ike Aulia Izzeti'].map((n, i) => ({id:'G'+pad(i+1), nama:n}));
@@ -562,10 +617,10 @@ function seedDemoIfEmpty(){
   ds.forEach((d, di) => {
     gList.forEach((g, gi) => {
       const seed = (di * 7 + gi * 3) % 31;
-      if (d === today && gi === 12) return; // belum absen hari ini
-      if (d !== today && seed === 17) return; // tidak absen masuk & pulang -> otomatis Alpa
-      if (d !== today && seed === 19){ rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'H', masuk:'06:50', sp:'', pulang:'', ket:''}); return; } // hanya absen masuk -> otomatis Pulang Awal
-      if (seed === 23){ rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'', masuk:'', sp:'H', pulang:'14:10', ket:''}); return; } // hanya absen pulang -> otomatis Terlambat
+      if (d === today && gi === 12) return;
+      if (d !== today && seed === 17) return;
+      if (d !== today && seed === 19){ rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'H', masuk:'06:50', sp:'', pulang:'', ket:''}); return; }
+      if (seed === 23){ rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'', masuk:'', sp:'H', pulang:'14:10', ket:''}); return; }
       if (seed === 0) rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'A', masuk:'', sp:'A', pulang:'', ket:'Tanpa keterangan'});
       else if (seed === 1) rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'S', masuk:'', sp:'S', pulang:'', ket:'Sakit demam'});
       else if (seed === 2) rows.push({id:g.id, nama:g.nama, tanggal:d, sd:'I', masuk:'07:05', sp:'I', pulang:'', ket:'Keperluan keluarga'});
@@ -586,6 +641,9 @@ function demo(a, p, b){
   const db = JSON.parse(localStorage.getItem('demoAbs') || '[]');
   if (a === 'guru') return ['M. Fatchurrahman, ST','M. Febriyanto, S.Pd,SD','Dodik Suprayogi, S.Pd','Qotrun Nada, S.Pd','Sri Hanah, S.Pd.SD','Dewi Maziyah, S.Pd','Nur Khamidah, S.Pd','Ratna Widya Mariana, S.Pd','Irfan Aditya Tantra, S.Pd.OR','Riviani','Nafin Nafisa H','Nikmatul Maghfiroh','Ike Aulia Izzeti'].map((n, i) => ({id:'G'+pad(i+1), nama:n, jabatan:'Guru'}));
   if (a === 'absensi') return db.filter(r => r.tanggal >= p.from && r.tanggal <= p.to);
+  if (a === 'bootstrap') return { cfg: loadCfg(), piketLogs: getPiketLogs(), dendaBayar: getPaidMap() };
+  if (a === 'diag') return { sheets:['Demo'], guruSheet:'Demo', guruHeaders:['id','nama'], absensiSheet:'Demo', absensiHeaders:['tanggal','id','nama','sd','masuk','sp','pulang','ket'], absensiRows:db.length };
+  if (a === 'save_config' || a === 'save_piket_log' || a === 'save_denda_bayar' || a === 'save_denda_rekap') return true;
   const keep = db.filter(r => r.tanggal !== b.tanggal || !b.rows.some(x => x.id === r.id));
   localStorage.setItem('demoAbs', JSON.stringify(keep.concat(b.rows.map(x => ({...x, tanggal:b.tanggal})))));
   return true;
@@ -595,11 +653,11 @@ function errCard(msg){
 }
 
 /* ===== STATE ===== */
-const S = { guru:[], rows:{}, rep:null, selGuru:'', curTab:'D', trkMode:'guru' };
+const S = { guru:[], rows:{}, rep:null, selGuru:'', curTab:'D', trkMode:'guru', metaLoaded:false, sheetSyncOk:null };
 const t0 = new Date();
 $('#today').textContent = t0.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
 $('#brand').textContent = CFG.sekolah || NAMA_SEKOLAH;
-$('#mode').textContent = API_URL ? 'Terhubung Sheets' : 'Mode demo';
+$('#mode').textContent = API_URL ? 'Menghubungkan…' : 'Mode demo';
 $('#tgl').value = iso(t0);
 S.rep = t0.getDate() >= 26 ? {y:t0.getFullYear(), m:t0.getMonth()+1} : {y:t0.getFullYear(), m:t0.getMonth()};
 
@@ -637,16 +695,11 @@ function jamMasukAcuan(guruId, tanggal){
   return CFG.jamMasuk;
 }
 
-/* Evaluasi status kehadiran otomatis untuk data tidak absen:
-   - Tidak absen masuk & pulang (setelah jam pulang / hari lampau) -> Alpa ('A')
-   - Tidak absen masuk saja (pulang Hadir) -> Terlambat (autoTelat)
-   - Tidak absen pulang saja (datang Hadir, setelah jam pulang) -> Pulang Awal (autoPulangAwal)
-*/
-function resolveRecord(r, tanggal, guruId, activeDates){
+function resolveRecord(r, tanggal, guruId, activeDates, hasValidData){
   const today = iso(new Date()), nowM = mnt(nowHM()), mPulang = mnt(CFG.jamPulang) ?? 840;
   const selesai = (tanggal < today) || (tanggal === today && nowM >= mPulang);
   const isWk = kerja(tanggal);
-  const active = !CFG.denda.hanyaHariAdaAbsen || !activeDates || activeDates.has(tanggal);
+  const active = hasValidData && (!CFG.denda.hanyaHariAdaAbsen || (activeDates && activeDates.has(tanggal)));
   const wajibJam = !!CFG.denda.wajibJam;
 
   const sd = r?.sd || '', sp = r?.sp || '';
@@ -663,8 +716,8 @@ function resolveRecord(r, tanggal, guruId, activeDates){
   }
 
   let autoTelat = false, autoPulangAwal = false;
-  if (CFG.denda.autoTidakAbsen && isWk && !hasIn && sp === 'H') autoTelat = true;
-  if (CFG.denda.autoTidakAbsen && isWk && selesai && sd === 'H' && !hasOut) autoPulangAwal = true;
+  if (CFG.denda.autoTidakAbsen && hasValidData && isWk && !hasIn && sp === 'H') autoTelat = true;
+  if (CFG.denda.autoTidakAbsen && hasValidData && isWk && selesai && sd === 'H' && !hasOut) autoPulangAwal = true;
 
   if (!r) return null;
   return { ...r, autoAlpa: false, autoTelat, autoPulangAwal };
@@ -672,19 +725,31 @@ function resolveRecord(r, tanggal, guruId, activeDates){
 
 function buildResolved(data, from, to){
   const today = iso(new Date()), endD = to < today ? to : today;
-  const activeDates = new Set(data.map(r => r.tanggal));
+  const validRows = data.filter(r => r.sd || r.sp || r.masuk || r.pulang);
+  const hasValidData = validRows.length > 0;
+  const activeDates = new Set(validRows.map(r => r.tanggal));
   const rawMap = {};
   data.forEach(r => rawMap[r.id + '|' + r.tanggal] = r);
   const resMap = {}, resList = [];
   if (endD >= from){
     hari(from, endD).forEach(d => {
       S.guru.forEach(g => {
-        const res = resolveRecord(rawMap[g.id + '|' + d] || null, d, g.id, activeDates);
+        const res = resolveRecord(rawMap[g.id + '|' + d] || null, d, g.id, activeDates, hasValidData);
         if (res){ resMap[g.id + '|' + d] = res; resList.push(res); }
       });
     });
   }
-  return { resMap, resList, activeDates };
+  const sheetWarn = data.length > 0 && !hasValidData;
+  return { resMap, resList, activeDates, sheetWarn };
+}
+
+function warnBanner(sheetWarn){
+  if (!sheetWarn) return '';
+  return `<div class="card" style="border-color:var(--A);background:var(--A-bg)">
+    <b>Perhatian: Baris sheet Absensi terbaca, tetapi kolom Status/Jam (sd/sp/masuk/pulang) kosong semua!</b>
+    <p class="mut" style="margin:4px 0 8px">Pastikan <b>Code.gs</b> sudah diperbarui & di-deploy ulang (New Version), atau cek struktur sheet di Pengaturan.</p>
+    <button class="btn sm" onclick="tab('S')">Buka Pengaturan & Diagnosa Sheet</button>
+  </div>`;
 }
 
 function hitungDendaHari(r, tanggal, guruId){
@@ -708,7 +773,6 @@ function hitungDendaHari(r, tanggal, guruId){
     res.items.push({jenis:LBL[k], nom:Number(tarif.izinParsial), ket:LBL[k]});
   }
 
-  // Denda Terlambat Flat (lewat jam masuk ATAU tidak absen masuk saja)
   const mIn = mnt(r.masuk), mBase = mnt(CFG.jamMasuk);
   const isTelatJam = (r.sd === 'H' && mIn != null && mBase != null && mIn > mBase + tol);
   if (r.autoTelat || isTelatJam){
@@ -729,7 +793,6 @@ function hitungDendaHari(r, tanggal, guruId){
     }
   }
 
-  // Denda Pulang Lebih Awal Flat (pulang sebelum jam pulang ATAU tidak absen pulang saja)
   const mOut = mnt(r.pulang), mPulang = mnt(CFG.jamPulang);
   const isPulangCepat = (r.sp === 'H' && mOut != null && mPulang != null && mOut < mPulang);
   if (CFG.denda.pulangAwalAktif && (r.autoPulangAwal || isPulangCepat)){
@@ -749,11 +812,7 @@ function hitungDendaHari(r, tanggal, guruId){
 }
 
 function getPaidMap(){ try { return JSON.parse(localStorage.getItem('absen_denda_paid_v1') || '{}'); } catch { return {}; } }
-function togglePaid(periodKey, guruId){
-  const m = getPaidMap(), k = `${periodKey}_${guruId}`;
-  if (m[k]) delete m[k]; else m[k] = { at: iso(new Date()) };
-  localStorage.setItem('absen_denda_paid_v1', JSON.stringify(m));
-}
+function getPiketLogs(){ try { return JSON.parse(localStorage.getItem('absen_piket_log_v1') || '{}'); } catch { return {}; } }
 
 /* ===== KOMPONEN INFOGRAFIK SVG ===== */
 function svgDonut(segs, centerVal, centerSub){
@@ -812,9 +871,9 @@ async function loadDash(){
   const p = periodeInfo(t0.getFullYear(), t0.getMonth() + (t0.getDate() >= 26 ? 1 : 0));
   $('#dash').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const rawData = await api('absensi', {from:p.from, to:p.to}), N = S.guru.length || 1, libur = !kerja(td);
-    const { resMap: map, resList: data } = buildResolved(rawData, p.from, p.to);
+    await syncMeta();
+    const rawData = await fetchAbsensi(p.from, p.to), N = S.guru.length || 1, libur = !kerja(td);
+    const { resMap: map, resList: data, sheetWarn } = buildResolved(rawData, p.from, p.to);
     const c = {H:0, D:0, I:0, S:0, A:0, B:0}, telat = [], belum = [];
 
     S.guru.forEach(g => {
@@ -871,6 +930,7 @@ async function loadDash(){
     ];
 
     $('#dash').innerHTML = `
+      ${warnBanner(sheetWarn)}
       <div class="card hero rise">
         <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Kehadiran ${pct} persen">
           <circle class="tr" cx="50" cy="50" r="42"/>
@@ -937,8 +997,8 @@ async function loadDay(){
   const tgl = $('#tgl').value;
   $('#list').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const data = await api('absensi', {from:tgl, to:tgl});
+    await syncMeta();
+    const data = await fetchAbsensi(tgl, tgl);
     S.rows = {};
     data.forEach(r => S.rows[r.id] = {sd:r.sd, masuk:r.masuk, sp:r.sp, pulang:r.pulang, ket:r.ket, full: !!r.sd && r.sd !== 'H' && r.sd === r.sp && !r.pulang});
     renderDay();
@@ -1158,11 +1218,11 @@ async function loadTrk(){
   $('#tViewGuru').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   $('#trk').innerHTML = '<tr><td>Memuat…</td></tr>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
+    await syncMeta();
+    const rawData = await fetchAbsensi(p.from, p.to), ds = hari(p.from, p.to), hk = hariKerja(p.from, p.to) || 1;
     if (!S.selGuru && S.guru.length) S.selGuru = S.guru[0].id;
-    const rawData = await api('absensi', {from:p.from, to:p.to}), ds = hari(p.from, p.to), hk = hariKerja(p.from, p.to) || 1;
-    const { resMap: m, resList: data } = buildResolved(rawData, p.from, p.to);
-    S.trkCache = {p, data, ds, hk, m};
+    const { resMap: m, resList: data, sheetWarn } = buildResolved(rawData, p.from, p.to);
+    S.trkCache = {p, data, ds, hk, m, sheetWarn};
     renderTrackGuru();
     renderTrackAll();
   } catch(err){
@@ -1173,7 +1233,7 @@ async function loadTrk(){
 
 function renderTrackGuru(){
   if (!S.trkCache || !S.guru.length) return;
-  const {p, data, ds, hk} = S.trkCache;
+  const {p, data, ds, hk, sheetWarn} = S.trkCache;
   const idx = Math.max(0, S.guru.findIndex(x => x.id === S.selGuru));
   const g = S.guru[idx]; S.selGuru = g.id;
   const s = statGuru(data, g.id, hk), map = {};
@@ -1210,6 +1270,7 @@ function renderTrackGuru(){
   }).filter(Boolean).join('');
 
   $('#tViewGuru').innerHTML = `
+    ${warnBanner(sheetWarn)}
     <div class="card">
       <div class="row">
         <button class="btn ghost ic" id="prevGuru" title="Guru sebelumnya">‹</button>
@@ -1320,13 +1381,12 @@ $('#tprev').onclick = () => { S.rep.m--; loadTrk(); };
 $('#tnext').onclick = () => { S.rep.m++; loadTrk(); };
 
 /* ===== 4. PIKET GURU ===== */
-function getPiketLogs(){ try { return JSON.parse(localStorage.getItem('absen_piket_log_v1') || '{}'); } catch { return {}; } }
 async function loadPiket(){
   const p = periodeInfo(S.rep.y, S.rep.m), td = iso(new Date()), dow = new Date(td + 'T00:00:00').getDay();
   $('#piketBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const rawData = await api('absensi', {from:p.from, to:p.to});
+    await syncMeta(true);
+    const rawData = await fetchAbsensi(p.from, p.to);
     const { resMap: map } = buildResolved(rawData, p.from, p.to);
     const idsToday = CFG.piket.jadwal[dow] || [];
     const logs = getPiketLogs(), logToday = logs[td] || {gerbang:false, bersih:false, kbm:false, catatan:''};
@@ -1391,7 +1451,10 @@ async function loadPiket(){
         </div>
 
         <div class="card rise" style="--i:2">
-          <div class="card-head"><h3>Logbook Pelaksanaan Piket</h3><span class="badge mut">Tersimpan Lokal</span></div>
+          <div class="card-head">
+            <h3>Logbook Pelaksanaan Piket</h3>
+            <span class="badge ${S.sheetSyncOk ? 'H' : 'mut'}">${S.sheetSyncOk ? 'Sinkron Sheets' : 'Lokal'}</span>
+          </div>
           <div style="display:grid;gap:8px;margin-bottom:10px">
             <label class="sw"><span>Penyambutan Gerbang Pagi</span><input type="checkbox" id="pkGerbang"${logToday.gerbang?' checked':''}></label>
             <label class="sw"><span>Kontrol Kebersihan & Kelas</span><input type="checkbox" id="pkBersih"${logToday.bersih?' checked':''}></label>
@@ -1426,11 +1489,18 @@ async function loadPiket(){
     `;
     $('#goSetPiket2').onclick = () => tab('S');
     $('#goAbsenPiket').onclick = () => tab('A');
-    $('#savePkLog').onclick = () => {
-      const all = getPiketLogs();
-      all[td] = {gerbang:$('#pkGerbang').checked, bersih:$('#pkBersih').checked, kbm:$('#pkKbm').checked, catatan:$('#pkCat').value.trim()};
+    $('#savePkLog').onclick = async () => {
+      const btn = $('#savePkLog'); btn.disabled = true; btn.textContent = 'Menyimpan…';
+      const entry = {gerbang:$('#pkGerbang').checked, bersih:$('#pkBersih').checked, kbm:$('#pkKbm').checked, catatan:$('#pkCat').value.trim()};
+      const all = getPiketLogs(); all[td] = entry;
       localStorage.setItem('absen_piket_log_v1', JSON.stringify(all));
-      toast('Logbook piket hari ini tersimpan');
+      try {
+        await api('save_piket_log', {}, {tanggal:td, ...entry});
+        toast('Logbook piket tersimpan & sinkron ke Sheets');
+      } catch (e) {
+        toast('Logbook tersimpan lokal (Sheet belum sinkron: ' + e.message + ')');
+      }
+      btn.disabled = false; btn.textContent = 'Simpan Logbook Piket';
     };
   } catch(err){ $('#piketBox').innerHTML = errCard(err.message); }
 }
@@ -1441,9 +1511,9 @@ async function loadDenda(){
   $('#fLabel').innerHTML = p.label;
   $('#dendaBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const rawData = await api('absensi', {from:p.from, to:p.to});
-    const { resList: data } = buildResolved(rawData, p.from, p.to);
+    await syncMeta(true);
+    const rawData = await fetchAbsensi(p.from, p.to);
+    const { resList: data, sheetWarn } = buildResolved(rawData, p.from, p.to);
     const paidMap = getPaidMap();
 
     let totAll = 0, totLunas = 0, totTelatKat = 0, totPulangAwalKat = 0, totAlpaKat = 0, totPiketKat = 0, totLainKat = 0;
@@ -1493,6 +1563,7 @@ async function loadDenda(){
       </div>`).join('') || '<p class="mut">Belum ada denda tercatat pada periode ini. Semua guru disiplin!</p>';
 
     $('#dendaBox').innerHTML = `
+      ${warnBanner(sheetWarn)}
       ${!CFG.denda.aktif ? '<div class="card" style="border-color:var(--I)"><b>Sistem denda sedang nonaktif.</b> Aktifkan kembali di menu Pengaturan untuk menghitung akumulasi denda.</div>' : ''}
       <div class="kp">
         <div class="kc rise" style="--i:1;--c:var(--A)"><b>${rp(totAll)}</b><span>Total Akumulasi Denda</span><small>Tarif Flat · Periode 26–25</small></div>
@@ -1515,7 +1586,10 @@ async function loadDenda(){
       <div class="card rise" style="--i:7">
         <div class="card-head">
           <h3>Rincian Denda Akumulasi Per Guru</h3>
-          <button class="btn sm" id="dlDendaCsv">Unduh CSV Denda</button>
+          <div class="row" style="gap:6px">
+            <button class="btn ghost sm" id="syncDendaSheet">Simpan Rekap ke Sheet</button>
+            <button class="btn sm" id="dlDendaCsv">Unduh CSV Denda</button>
+          </div>
         </div>
         <div class="tw">
           <table>
@@ -1548,9 +1622,41 @@ async function loadDenda(){
         ...rows.map(r => [r.g.nama, JENIS_GURU[r.jn], r.jmlTelat, r.jmlPulangAwal, r.jmlAlpa, r.jmlPiket, r.jmlLain, r.nominal, r.nominal === 0 ? 'Nihil' : (r.paid ? 'Lunas' : 'Belum')])
       ]);
     };
-    $('#dendaBox').querySelectorAll('.d-pay').forEach(b => b.onclick = () => {
-      togglePaid(p.key, b.dataset.id);
-      toast('Status pembayaran denda diperbarui');
+    $('#syncDendaSheet').onclick = async () => {
+      const btn = $('#syncDendaSheet'); btn.disabled = true; btn.textContent = 'Menyimpan…';
+      try {
+        await api('save_denda_rekap', {}, {
+          periode: p.key,
+          label: p.slug.replace('_', ' '),
+          rows: rows.map(r => ({
+            id: r.g.id, nama: r.g.nama, kategori: JENIS_GURU[r.jn],
+            telat: r.jmlTelat, pulangAwal: r.jmlPulangAwal, alpa: r.jmlAlpa,
+            piket: r.jmlPiket, lainnya: r.jmlLain, total: r.nominal,
+            status: r.nominal === 0 ? 'Nihil' : (r.paid ? 'Lunas' : 'Belum')
+          }))
+        });
+        toast('Rekap denda tersimpan ke sheet Denda_Rekap');
+      } catch (e) {
+        toast('Gagal sinkron ke Sheet: ' + e.message);
+      }
+      btn.disabled = false; btn.textContent = 'Simpan Rekap ke Sheet';
+    };
+    $('#dendaBox').querySelectorAll('.d-pay').forEach(b => b.onclick = async () => {
+      const item = rows.find(x => x.g.id === b.dataset.id); if (!item) return;
+      b.disabled = true;
+      const pm = getPaidMap(), k = `${p.key}_${item.g.id}`, newPaid = !pm[k], tglBayar = newPaid ? iso(new Date()) : '';
+      if (newPaid) pm[k] = { at: tglBayar, total: item.nominal }; else delete pm[k];
+      localStorage.setItem('absen_denda_paid_v1', JSON.stringify(pm));
+      try {
+        await api('save_denda_bayar', {}, {
+          periode: p.key, id: item.g.id, nama: item.g.nama,
+          kategori: JENIS_GURU[item.jn], total: item.nominal,
+          paid: newPaid, tgl_bayar: tglBayar
+        });
+        toast('Status denda diperbarui & sinkron ke Sheets');
+      } catch (e) {
+        toast('Tersimpan lokal (Sheet belum sinkron: ' + e.message + ')');
+      }
       loadDenda();
     });
     $('#dendaBox').querySelectorAll('.d-det').forEach(b => b.onclick = () => {
@@ -1585,8 +1691,8 @@ async function loadGuru(){
   const p = periodeInfo(S.rep.y, S.rep.m);
   $('#gLabel').innerHTML = p.label; $('#gl').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const rawData = await api('absensi', {from:p.from, to:p.to}), hk = hariKerja(p.from, p.to) || 1;
+    await syncMeta();
+    const rawData = await fetchAbsensi(p.from, p.to), hk = hariKerja(p.from, p.to) || 1;
     const { resList: data } = buildResolved(rawData, p.from, p.to);
     S.gData = {data, from:p.from, to:p.to, hk, p};
     $('#gl').innerHTML = S.guru.map((g, i) => {
@@ -1647,8 +1753,8 @@ async function loadWk(){
   $('#wNote').textContent = `Jam kerja = jam pulang − jam datang. Titik emas = datang terlambat / tidak absen masuk. Target ${CFG.jamTarget} jam/hari.`;
   $('#wb').innerHTML = '<tr><td colspan="9">Memuat…</td></tr>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const rawData = await api('absensi', {from, to}), target = Number(CFG.jamTarget || 7) * 60 * days.length;
+    await syncMeta();
+    const rawData = await fetchAbsensi(from, to), target = Number(CFG.jamTarget || 7) * 60 * days.length;
     const { resMap: map } = buildResolved(rawData, from, to);
     S.wkData = {days: days.map(iso), rows: S.guru.map(g => {
       let tot = 0, telat = 0;
@@ -1677,8 +1783,8 @@ async function loadRep(){
   $('#pLabel').innerHTML = p.label;
   $('#rep').innerHTML = '<tr><td colspan="9">Memuat…</td></tr>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
-    const rawData = await api('absensi', {from:p.from, to:p.to}), hk = hariKerja(p.from, p.to) || 1;
+    await syncMeta();
+    const rawData = await fetchAbsensi(p.from, p.to), hk = hariKerja(p.from, p.to) || 1;
     const { resList: data } = buildResolved(rawData, p.from, p.to);
     S.repData = S.guru.map(g => {
       const c = Object.fromEntries(KOL.map(k => [k, 0]));
@@ -1696,11 +1802,12 @@ $('#next').onclick = () => { S.rep.m++; loadRep(); };
 $('#csv').onclick = () => { if (S.repData) dl(`absensi_${S.repLabel}.csv`, [['Guru','Hadir','Dinas','Izin','Izin Datang','Izin Pulang','Sakit','Alpa','Kehadiran %'], ...S.repData.map(r => [r.nama, ...KOL.map(k => r[k]), r.pct])]); };
 $('#csv2').onclick = () => { if (S.repRaw) dl(`absensi_harian_${S.repLabel}.csv`, [['Tanggal','Guru','Status datang','Jam datang','Status pulang','Jam pulang','Keterangan'], ...S.repRaw.map(r => [r.tanggal, r.nama, LBL[r.sd] || '', r.masuk, LBL[r.sp] || '', r.pulang, r.ket])]); };
 
-/* ===== 9. PENGATURAN KATEGORI GURU, DENDA FLAT & PIKET ===== */
+/* ===== 9. PENGATURAN & DIAGNOSA SHEET ===== */
 async function loadSet(){
   $('#setBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
-    if (!S.guru.length) S.guru = await api('guru');
+    await syncMeta(true);
+    await fetchGuru();
   } catch {}
   const d = CFG.denda, pk = CFG.piket;
 
@@ -1747,13 +1854,18 @@ async function loadSet(){
     </div>`;
   }).join('');
 
+  const syncInfo = (API_URL && !FORCE_DEMO)
+    ? (S.sheetSyncOk ? '<span class="badge H">Sinkronisasi Sheets Aktif ✓</span>' : '<span class="badge I">Sheets Belum Sinkron (Perbarui Code.gs)</span>')
+    : '<span class="badge mut">Mode Demo (Lokal)</span>';
+
   $('#setBox').innerHTML = `
     <div class="card hero rise">
       <div style="flex:1">
+        <div style="margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${syncInfo} <button class="btn ghost sm" id="diagBtn">Cek Diagnosa Sheet</button></div>
         <div style="font-size:19px;font-weight:800">Pengaturan Kategori Guru, Denda Flat & Piket</div>
-        <p>Atur status Guru Tetap / Tidak Tetap / Honorer, tarif denda flat, aturan otomatis data tidak absen, dan jadwal piket.</p>
+        <p>Klik Simpan untuk menyimpan ke Google Sheets agar otomatis sinkron di seluruh perangkat.</p>
       </div>
-      <button class="btn gold" id="saveAllCfg">Simpan Pengaturan</button>
+      <button class="btn gold" id="saveAllCfg">Simpan & Sinkron ke Sheets</button>
     </div>
 
     <div class="card rise" style="--i:1">
@@ -1825,11 +1937,42 @@ async function loadSet(){
 
     <div class="card row" style="justify-content:space-between">
       <button class="btn danger sm" id="resetCfgBtn">Reset ke Default</button>
-      <button class="btn" id="saveAllCfg2">Simpan Semua Pengaturan</button>
+      <button class="btn" id="saveAllCfg2">Simpan & Sinkron ke Sheets</button>
     </div>
   `;
 
-  function applyAndSave(){
+  $('#diagBtn').onclick = async () => {
+    try {
+      const info = await api('diag');
+      openModal(`
+        <div class="mhead"><b>Diagnosa Koneksi Google Sheets</b><button class="btn ghost sm" onclick="closeModal()">Tutup</button></div>
+        <div style="display:grid;gap:8px;font-size:13.5px">
+          <div><b>Semua Tab Sheet:</b><br>${esc((info.sheets || []).join(', '))}</div>
+          <div><b>Sheet Guru Terdeteksi:</b> ${esc(info.guruSheet)}<br><span class="mut">Kolom: ${esc((info.guruHeaders || []).join(' | '))}</span></div>
+          <div><b>Sheet Absensi Terdeteksi:</b> ${esc(info.absensiSheet)} (${info.absensiRows} baris data)<br><span class="mut">Kolom: ${esc((info.absensiHeaders || []).join(' | '))}</span></div>
+        </div>
+      `);
+    } catch (e) {
+      toast('Diagnosa gagal (pastikan Code.gs sudah versi terbaru): ' + e.message);
+    }
+  };
+
+  async function pushConfigToSheet(msgOk){
+    saveCfgLocal();
+    const b1 = $('#saveAllCfg'), b2 = $('#saveAllCfg2');
+    if (b1) { b1.disabled = true; b1.textContent = 'Menyimpan…'; }
+    if (b2) { b2.disabled = true; b2.textContent = 'Menyimpan…'; }
+    try {
+      await api('save_config', {}, { cfg: CFG });
+      S.sheetSyncOk = true;
+      toast(msgOk || 'Pengaturan tersimpan & sinkron ke Google Sheets');
+    } catch (e) {
+      toast('Tersimpan lokal (gagal sinkron Sheet: ' + e.message + ')');
+    }
+    loadSet();
+  }
+
+  function collectAndSave(){
     const hk = [...document.querySelectorAll('.cfg-hk:checked')].map(i => +i.value);
     if (!hk.length) return toast('Pilih minimal 1 hari kerja');
     CFG.sekolah = $('#cfgSekolah').value.trim() || NAMA_SEKOLAH;
@@ -1862,32 +2005,30 @@ async function loadSet(){
       CFG.piket.jadwal[day] = [...document.querySelectorAll(`.cfg-pkguru[data-day="${day}"]:checked`)].map(i => i.value);
     });
 
-    saveCfg();
-    loadSet();
-    toast('Pengaturan kategori guru, denda flat & piket berhasil disimpan');
+    pushConfigToSheet('Pengaturan kategori guru, denda flat & piket sinkron ke Sheets');
   }
 
   const bulkSet = cat => {
     S.guru.forEach(g => CFG.jenisGuru[g.id] = cat);
-    saveCfg(); loadSet(); toast(`Semua guru ditetapkan sebagai ${JENIS_GURU[cat]}`);
+    pushConfigToSheet(`Semua guru ditetapkan sebagai ${JENIS_GURU[cat]} & disinkronkan`);
   };
   $('#bulkTetap').onclick = () => bulkSet('tetap');
   $('#bulkTidakTetap').onclick = () => bulkSet('tidak_tetap');
   $('#bulkHonorer').onclick = () => bulkSet('honorer');
 
-  $('#saveAllCfg').onclick = applyAndSave;
-  $('#saveAllCfg2').onclick = applyAndSave;
+  $('#saveAllCfg').onclick = collectAndSave;
+  $('#saveAllCfg2').onclick = collectAndSave;
   $('#autoPiketBtn').onclick = () => {
     if (!S.guru.length) return toast('Daftar guru belum tersedia');
     const activeDays = [1,2,3,4,5,6].filter(x => CFG.hariKerja.includes(x));
     const days = activeDays.length ? activeDays : [1,2,3,4,5,6];
     [1,2,3,4,5,6].forEach(x => CFG.piket.jadwal[x] = []);
     S.guru.forEach((g, i) => CFG.piket.jadwal[days[i % days.length]].push(g.id));
-    saveCfg(); loadSet(); toast('Jadwal piket dibagi rata otomatis');
+    pushConfigToSheet('Jadwal piket dibagi rata otomatis & disinkronkan');
   };
   $('#resetCfgBtn').onclick = () => {
     CFG = structuredClone(DEFAULT_CFG);
-    saveCfg(); loadSet(); toast('Pengaturan dikembalikan ke default');
+    pushConfigToSheet('Pengaturan dikembalikan ke default & disinkronkan');
   };
 }
 
