@@ -6330,28 +6330,18 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       return out;
     }
 
-    // Murid: berlari mengelilingi sekolah searah rute, sesekali menjelajah ke area sekitar atau lereng bukit.
+    // Murid: berkeliling acak seperti awal, tetapi berlari dan menjelajah ke seluruh pulau (termasuk bukit, hutan, pantai).
     function rencanaMurid(ch) {
-      const rute = ruteKeliling();
       const langkah = [];
-      let idx = indeksTerdekat(rute, ch.x, ch.z);
       let cx = ch.x, cz = ch.z;
-      const tambah = (arr) => { for (const l of arr) langkah.push(l); const ujung = arr.filter(l => l.tipe === 'jalan').pop(); if (ujung) { cx = ujung.x; cz = ujung.z; } };
-      for (let k = 0; k < 3; k++) {
-        idx = (idx + 1) % rute.length;
-        const p = rute[idx];
-        tambah(langkahKe(cx, cz, p.x, p.z, 4.8 + Math.random() * 0.8));
+      for (let k = 0; k < 2; k++) {
         const r = Math.random();
-        if (r < 0.18) {
-          const d = titikBukit();
-          tambah(langkahKe(cx, cz, d.x, d.z, 5.0 + Math.random() * 0.6));
-          langkah.push({ tipe: 'tunggu', detik: 0.8 + Math.random() * 1.5 });
-        } else if (r < 0.4) {
-          const d = pickIslandPoint(p.x, p.z, 7);
-          tambah(langkahKe(cx, cz, d.x, d.z, 5.2 + Math.random() * 0.6));
-        } else if (r < 0.48) {
-          langkah.push({ tipe: 'tunggu', detik: 0.8 + Math.random() * 1.5 });
-        }
+        const d = r < 0.25 ? titikBukit() : (r < 0.45 ? pickIslandPoint() : pickIslandPoint(cx, cz, 18));
+        const seg = langkahKe(cx, cz, d.x, d.z, 4.6 + Math.random() * 0.8);
+        for (const l of seg) langkah.push(l);
+        const ujung = seg[seg.length - 1];
+        if (ujung) { cx = ujung.x; cz = ujung.z; }
+        if (Math.random() < 0.4) langkah.push({ tipe: 'tunggu', detik: 0.5 + Math.random() * 1.5 });
       }
       return langkah;
     }
