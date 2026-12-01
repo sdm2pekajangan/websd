@@ -509,7 +509,9 @@
 
     .char-tag {
       position: absolute;
-      transform: translate(-50%, -100%);
+      left: 0;
+      top: 0;
+      will-change: transform;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -529,8 +531,9 @@
     }
 
     .char-name {
-      background: rgba(15, 23, 42, 0.8);
-      color: #f8fafc;
+      background: none;
+      text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.85);
+      color: #ffffff;
       font-size: 10px;
       font-weight: 600;
       padding: 2px 7px;
@@ -1769,7 +1772,7 @@ function pasangKepalaDanWajah(THREE, av, opt) {
 
     // Pulau diperluas: gunung di utara (belakang kelas 1-3), hutan di barat (belakang kelas 4-6), pantai di timur
     const outerIslandPts = [
-      [-46, -60], [22, -60], [22, -30], [30, -26], [30, 6], [12, 6], [12, 35], [-46, 35]
+      [-46, -60], [30, -60], [30, 35], [-46, 35]
     ];
     const ISLAND_POLY_W = outerIslandPts.map(([x, z]) => [x * SKALA_KELAS, z * SKALA_KELAS]);
     const DEKOR_HALANG = []; // lingkaran penghalang dekorasi (pohon hutan): {x, z, r}
@@ -1778,8 +1781,7 @@ function pasangKepalaDanWajah(THREE, av, opt) {
     groundGroup.add(createPolygonExtrude(outerIslandPts, 3.0, -6.5, 0x57534e));
 
     const innerYardPts = [
-      [-19.2, -27.0], [12.8, -27.0], [6.0, 2.0], [6.0, 27.5],
-      [-8.8, 28.8], [-10.8, 2.0], [-20.2, -11.0], [-20.2, -15.0]
+      [-20.2, -27.0], [12.8, -27.0], [12.8, 28.8], [-20.2, 28.8]
     ];
     groundGroup.add(createPolygonExtrude(innerYardPts, 0.06, 0.06, 0x8d6e4c));
 
@@ -5800,8 +5802,7 @@ function pasangKepalaDanWajah(THREE, av, opt) {
           tempVec.set(ch.x, 2.4 + tinggiTanah(ch.x, ch.z) + (ch.yOff || 0), ch.z);
           tempVec.project(camera);
           if (tempVec.z < 1) {
-            ch.labelEl.style.left = `${(tempVec.x * 0.5 + 0.5) * window.innerWidth}px`;
-            ch.labelEl.style.top = `${(-tempVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+            taruhLabel(ch, (tempVec.x * 0.5 + 0.5) * window.innerWidth, (-tempVec.y * 0.5 + 0.5) * window.innerHeight);
             ch.labelEl.style.opacity = '1';
           } else {
             ch.labelEl.style.opacity = '0';
@@ -6220,12 +6221,14 @@ function pasangKepalaDanWajah(THREE, av, opt) {
         (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.opacity = a; });
       });
     }
+    function taruhLabel(ch, sx, sy) {
+      ch.labelEl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
+    }
     function aturLabelKarakter(ch) {
       tempVec.set(ch.x, 2.4 + tinggiTanah(ch.x, ch.z) + (ch.yOff || 0), ch.z);
       tempVec.project(camera);
       if (tempVec.z < 1) {
-        ch.labelEl.style.left = `${(tempVec.x * 0.5 + 0.5) * window.innerWidth}px`;
-        ch.labelEl.style.top = `${(-tempVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+        taruhLabel(ch, (tempVec.x * 0.5 + 0.5) * window.innerWidth, (-tempVec.y * 0.5 + 0.5) * window.innerHeight);
         ch.labelEl.style.opacity = '1';
       } else {
         ch.labelEl.style.opacity = '0';
@@ -6337,15 +6340,15 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       for (let k = 0; k < 3; k++) {
         idx = (idx + 1) % rute.length;
         const p = rute[idx];
-        tambah(langkahKe(cx, cz, p.x, p.z, 3.9 + Math.random() * 0.8));
+        tambah(langkahKe(cx, cz, p.x, p.z, 4.8 + Math.random() * 0.8));
         const r = Math.random();
         if (r < 0.18) {
           const d = titikBukit();
-          tambah(langkahKe(cx, cz, d.x, d.z, 4.2 + Math.random() * 0.6));
+          tambah(langkahKe(cx, cz, d.x, d.z, 5.0 + Math.random() * 0.6));
           langkah.push({ tipe: 'tunggu', detik: 0.8 + Math.random() * 1.5 });
         } else if (r < 0.4) {
           const d = pickIslandPoint(p.x, p.z, 7);
-          tambah(langkahKe(cx, cz, d.x, d.z, 4.4 + Math.random() * 0.6));
+          tambah(langkahKe(cx, cz, d.x, d.z, 5.2 + Math.random() * 0.6));
         } else if (r < 0.48) {
           langkah.push({ tipe: 'tunggu', detik: 0.8 + Math.random() * 1.5 });
         }
@@ -6416,13 +6419,24 @@ function pasangKepalaDanWajah(THREE, av, opt) {
     }
 
     // ---- Eksekusi langkah. Mengembalikan true jika langkah selesai ----
+    // Dorongan pisah: karakter yang terlalu dekat saling menjauh (agar tidak bertumpuk di jalur yang sama)
+    function dorongPisah(ch) {
+      let x = 0, z = 0;
+      for (const o of state.characters) {
+        if (o === ch || !o.linked || !o.mesh.visible) continue;
+        const dx = ch.x - o.x, dz = ch.z - o.z, d = Math.hypot(dx, dz);
+        if (d > 0.01 && d < 2.0) { const k = (2.0 - d) / 2.0; x += dx / d * k; z += dz / d * k; }
+      }
+      return { x: Math.max(-2, Math.min(2, x * 1.4)), z: Math.max(-2, Math.min(2, z * 1.4)) };
+    }
     function jalankanLangkah(ch, s, dt, elapsed) {
       s.t = (s.t || 0) + dt;
       switch (s.tipe) {
         case 'jalan': {
           ch.yOff = 0;
           resetPoseKarakter(ch, dt);
-          moveCharacterToward(ch, s.x, s.z, (s.kecepatan || ch.baseSpeed) * 1.15, dt, elapsed);
+          const pisah = dorongPisah(ch);
+          moveCharacterToward(ch, s.x + pisah.x, s.z + pisah.z, (s.kecepatan || ch.baseSpeed) * 1.15, dt, elapsed);
           if (Math.hypot(s.x - ch.x, s.z - ch.z) < 0.35) return true;
           // pengaman: bila tidak bergerak 3 detik (terhalang), lewati langkah ini
           s.cek = (s.cek || 0) + dt;
@@ -6534,9 +6548,9 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       ch.hafalan = m.hafalan || m.juz || '';
       d.star.visible = s === 'lancar' || s === 'ulang';
       d.star.material = s === 'ulang' ? matBintangPerak : matBintangEmas;
-      tintChar(ch, s === 'belum' ? 0.6 : 0);
+      tintChar(ch, 0);
       duniaBadge(ch, s === 'lancar' ? IKON_BINTANG : s === 'ulang' ? IKON_CENTANG : s === 'belum' ? IKON_BELUM : '');
-      ch.labelEl.querySelector('.char-name').style.opacity = s === 'belum' ? '0.6' : '1';
+      { const nm = ch.labelEl.querySelector('.char-name'); nm.style.opacity = '1'; nm.style.color = s === 'belum' ? '#fde68a' : ''; }
     }
 
     function duniaMarkiGuru(ch, g) {
@@ -6557,7 +6571,7 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       if (warna !== null) d.cincin.material.color.setHex(warna);
       tintChar(ch, warna !== null ? 0 : 0.85);
       duniaBadge(ch, warna !== null ? IKON_CENTANG : IKON_BELUM);
-      ch.labelEl.querySelector('.char-name').style.opacity = warna !== null ? '1' : '0.65';
+      ch.labelEl.querySelector('.char-name').style.opacity = '1';
     }
 
     function duniaAnimasi(ch, t) {
