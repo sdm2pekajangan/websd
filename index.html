@@ -6268,8 +6268,21 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       const si = cl(Math.round((sx - x0) / cell), 0, nx - 1), sj = cl(Math.round((sz - z0) / cell), 0, nz - 1);
       const ti = cl(Math.round((tx - x0) / cell), 0, nx - 1), tj = cl(Math.round((tz - z0) / cell), 0, nz - 1);
       const id = (i, j) => j * nx + i;
-      const start = id(si, sj), goal = id(ti, tj);
+      let start = id(si, sj);
+      const goal = id(ti, tj);
       if (g[goal]) return null;
+      if (g[start]) {
+        let ketemuSel = -1;
+        for (let r = 1; r <= 3 && ketemuSel < 0; r++)
+          for (let dj = -r; dj <= r && ketemuSel < 0; dj++)
+            for (let di = -r; di <= r && ketemuSel < 0; di++) {
+              const ii = si + di, jj = sj + dj;
+              if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+              if (!g[id(ii, jj)]) ketemuSel = id(ii, jj);
+            }
+        if (ketemuSel < 0) return null;
+        start = ketemuSel;
+      }
       const gSkor = new Float32Array(nx * nz).fill(Infinity);
       const asal = new Int32Array(nx * nz).fill(-1);
       const tutup = new Uint8Array(nx * nz);
@@ -6425,13 +6438,22 @@ function pasangKepalaDanWajah(THREE, av, opt) {
         case 'jalan': {
           ch.yOff = 0;
           resetPoseKarakter(ch, dt);
-          const pisah = dorongPisah(ch);
-          moveCharacterToward(ch, s.x + pisah.x, s.z + pisah.z, (s.kecepatan || ch.baseSpeed) * 1.15, dt, elapsed);
+          const jarak = Math.hypot(s.x - ch.x, s.z - ch.z);
+          if (jarak < 0.35) return true;
+          const pisah = jarak > 1.5 ? dorongPisah(ch) : { x: 0, z: 0 };
+          moveCharacterToward(ch, s.x + pisah.x * 0.5, s.z + pisah.z * 0.5, (s.kecepatan || ch.baseSpeed) * 1.15, dt, elapsed);
           if (Math.hypot(s.x - ch.x, s.z - ch.z) < 0.35) return true;
-          // pengaman: bila tidak bergerak 3 detik (terhalang), lewati langkah ini
+          // deteksi macet: bila diam 1,2 detik, cari jalur baru dari posisi sekarang (maks 3 kali), lalu lanjut ke tujuan semula
           s.cek = (s.cek || 0) + dt;
-          if (s.cek >= 3) {
-            if (s.px !== undefined && Math.hypot(ch.x - s.px, ch.z - s.pz) < 0.15) return true;
+          if (s.cek >= 1.2) {
+            if (s.px !== undefined && Math.hypot(ch.x - s.px, ch.z - s.pz) < 0.12) {
+              s.rec = (s.rec || 0) + 1;
+              if (s.rec > 3) return true;
+              const dekat = titikBebasDekat(ch.x + (Math.random() - 0.5) * 5, ch.z + (Math.random() - 0.5) * 5);
+              const seg = langkahKe(ch.x, ch.z, dekat.x, dekat.z, s.kecepatan || ch.baseSpeed);
+              ch.tugas.unshift(...seg, { tipe: 'jalan', x: s.x, z: s.z, kecepatan: s.kecepatan, rec: s.rec });
+              return true;
+            }
             s.px = ch.x; s.pz = ch.z; s.cek = 0;
           }
           return s.t > 40;
