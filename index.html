@@ -5500,7 +5500,7 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       if (!POV.aktif) return;
       const ch = state.characters.find(c => c.id === POV.id);
       if (!ch) { keluarPov(); return; }
-      ch.mesh.visible = false;
+      ch.mesh.visible = true;             // tubuh terlihat dari belakang (third person)
       ch.labelEl.style.display = 'none';
       const maju = (povTombol.w ? 1 : 0) - (povTombol.s ? 1 : 0);
       const samping = (povTombol.d ? 1 : 0) - (povTombol.a ? 1 : 0);
@@ -5511,26 +5511,54 @@ function pasangKepalaDanWajah(THREE, av, opt) {
       const lg = ch.parts;
       if (panjang > 0.01) {
         mx /= panjang; mz /= panjang;
-        const v = ch.baseSpeed * 1.4 * dt;
+        const v = ch.baseSpeed * 2.3 * dt;   // berlari
         const nx = ch.x + mx * v, nz = ch.z + mz * v;
         if (!isPointBlocked(nx, nz, 0.5)) { ch.x = nx; ch.z = nz; }
         else if (!isPointBlocked(ch.x + mx * v, ch.z, 0.5)) ch.x += mx * v;
         else if (!isPointBlocked(ch.x, ch.z + mz * v, 0.5)) ch.z += mz * v;
-        ch.walkPhase = (ch.walkPhase || 0) + dt * 7;
-        if (lg) { lg.leftLeg.rotation.x = Math.sin(ch.walkPhase) * 0.6; lg.rightLeg.rotation.x = -Math.sin(ch.walkPhase) * 0.6; }
-      } else if (lg) { lg.leftLeg.rotation.x = 0; lg.rightLeg.rotation.x = 0; }
-      ch.mesh.position.set(ch.x, 0, ch.z);
+        ch.walkPhase = (ch.walkPhase || 0) + dt * 13;   // ayunan kaki & lengan lebih cepat dan lebar
+        const ayun = Math.sin(ch.walkPhase);
+        if (lg) {
+          lg.leftLeg.rotation.x = ayun * 1.0; lg.rightLeg.rotation.x = -ayun * 1.0;
+          lg.leftArm.rotation.x = -ayun * 0.9; lg.rightArm.rotation.x = ayun * 0.9;
+        }
+        ch.mesh.position.set(ch.x, Math.abs(ayun) * 0.16, ch.z);
+      } else {
+        if (lg) {
+          lg.leftLeg.rotation.x = 0; lg.rightLeg.rotation.x = 0;
+          lg.leftArm.rotation.x = 0; lg.rightArm.rotation.x = 0;
+        }
+        ch.mesh.position.set(ch.x, 0, ch.z);
+      }
       ch.mesh.rotation.y = POV.yaw;
     }
 
     // Dipanggil setelah controls.update() agar kamera tidak digeser OrbitControls
+    const povSinar = new THREE.Raycaster();
+    // Kamera third person: di belakang & di atas karakter (gaya FPS), geser layar mengatur sudut
     function povKamera() {
       const ch = state.characters.find(c => c.id === POV.id);
       if (!ch) return;
-      const mata = new THREE.Vector3(ch.x, 1.45 + tinggiTanah(ch.x, ch.z) + (ch.yOff || 0), ch.z);
-      const cp = Math.cos(POV.pitch);
-      camera.position.copy(mata);
-      camera.lookAt(mata.x + Math.sin(POV.yaw) * cp, mata.y - Math.sin(POV.pitch), mata.z + Math.cos(POV.yaw) * cp);
+      const tanah = tinggiTanah(ch.x, ch.z) + (ch.yOff || 0);
+      const kepala = new THREE.Vector3(ch.x, tanah + 1.5, ch.z);
+      const fx = Math.sin(POV.yaw), fz = Math.cos(POV.yaw);
+      const elev = Math.max(0.12, Math.min(1.25, 0.5 + POV.pitch * 0.35));  // sudut dari atas
+      let jarak = 10.0;
+      // kurangi jarak bila ada gedung/atap di antara kepala dan kamera (sinar dari kepala ke kamera)
+      const arah = new THREE.Vector3(-fx * Math.cos(elev), Math.sin(elev), -fz * Math.cos(elev)).normalize();
+      povSinar.set(kepala, arah);
+      let hit = null;
+      try {
+        const halang = state.buildings.map(bg => bg.mesh).filter(m => m && m.parent && m.visible);
+        hit = povSinar.intersectObjects(halang, true)[0] || null;
+      } catch (e) { hit = null; }
+      if (hit && hit.distance < jarak) jarak = Math.max(3.0, hit.distance - 0.5);
+      camera.position.set(
+        ch.x - fx * Math.cos(elev) * jarak,
+        kepala.y + Math.sin(elev) * jarak,
+        ch.z - fz * Math.cos(elev) * jarak
+      );
+      camera.lookAt(kepala);
     }
 
     // Geser layar untuk melihat sekitar (hanya saat POV aktif)
