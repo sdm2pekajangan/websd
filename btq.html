@@ -694,44 +694,59 @@ td.jd-ok:hover { background:#fbfaf6; }
 .jd-dlg .jd-dl div { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px dashed var(--border-color); }
 .jd-dlg form { padding: 8px 18px 16px; text-align:right; }
 
-/* ============ CETAK RAPOR SEMESTER ============ */
+/* ============ CETAK RAPOR SEMESTER (FORMAT RESMI) ============ */
 .rp-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .rp-controls-grid .form-group { margin-bottom: 0; }
+.rp-praktik-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; padding: 12px; background: #faf9f6; border: 1px solid var(--border-color); border-radius: 10px; }
+.rp-praktik-grid .form-group { margin-bottom: 0; }
 .rp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-color); }
+.rp-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--charcoal); cursor: pointer; min-height: 40px; }
+.rp-check input { width: 18px; height: 18px; accent-color: var(--islamic-green); }
 .rp-preview-wrap { background: #e3e0d8; border-radius: var(--radius); padding: 16px; overflow-x: auto; }
-.rapor-sheet { width: 210mm; min-height: 270mm; margin: 0 auto 20px; background: #fff; color: #111; padding: 12mm 14mm; border-radius: 4px; box-shadow: var(--shadow-md); font-size: 10pt; line-height: 1.42; }
-.rapor-sheet:last-child { margin-bottom: 0; }
-.rp-kop { text-align: center; border-bottom: 3px double #111; padding-bottom: 8px; margin-bottom: 10px; }
-.rp-kop .sch { font-size: 13pt; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
-.rp-kop .ttl { font-size: 11.5pt; font-weight: 700; margin-top: 2px; }
-.rp-kop .sub { font-size: 9.5pt; color: #444; }
-.rp-idt { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 9.5pt; }
-.rp-idt td { padding: 2px 4px; border: 0; vertical-align: top; }
-.rp-sec { font-size: 10.5pt; font-weight: 700; margin: 10px 0 5px; padding: 3px 8px; background: #f2f4f1; border-left: 3px solid #198754; }
-.rp-tbl { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 9.2pt; }
-.rp-tbl th, .rp-tbl td { border: 1px solid #444; padding: 4px 6px; text-align: left; vertical-align: top; }
-.rp-tbl th { background: #eef1ec; font-size: 8.8pt; text-transform: none; letter-spacing: 0; color: #111; }
-.rp-st { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 8.5pt; font-weight: 700; }
-.rp-st.b { background: #e3f4ea; color: #0f5d3a; }
-.rp-st.c { background: #fff3d6; color: #7a5200; }
-.rp-st.x { background: #f1f1ef; color: #666; }
-.rp-note { border: 1px solid #444; padding: 7px 9px; font-size: 9.3pt; min-height: 44px; background: #fcfcfa; }
-.rp-sign { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 9.3pt; break-inside: avoid; }
-.rp-sign td { width: 33.3%; text-align: center; border: 0; padding: 2px 6px; vertical-align: top; }
-.rp-sign .gap { height: 48px; }
+
+.rp-page { width: 210mm; min-height: 273mm; margin: 0 auto 20px; background: #fff; color: #111; padding: 12mm 14mm 10mm; border-radius: 4px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; font-family: 'Inter', Arial, sans-serif; }
+.rp-page:last-child { margin-bottom: 0; }
+
+/* Halaman Sampul */
+.rp-cover { text-align: center; justify-content: space-between; padding: 18mm 18mm 12mm; }
+.rp-cover-logo { width: 112px; height: 112px; margin: 0 auto 14px; object-fit: contain; display: block; }
+.rp-cover-title { font-size: 14pt; font-weight: 700; line-height: 1.75; letter-spacing: .02em; margin: 10px 0 18px; }
+.rp-cover-lbl { font-size: 11pt; font-weight: 700; margin: 14px 0 8px; }
+.rp-cover-box { border: 1px solid #222; padding: 9px 14px; margin: 0 auto; width: 78%; min-height: 38px; display: flex; align-items: center; justify-content: center; font-size: 12pt; font-weight: 500; }
+.rp-cover-school { font-size: 12.5pt; font-weight: 700; line-height: 1.75; margin-top: 24px; }
+
+/* Halaman Nilai */
+.rp-idt { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 9.5pt; }
+.rp-idt td { padding: 1.5px 4px; border: 0; vertical-align: top; }
+.rp-tbl { width: 100%; border-collapse: collapse; font-size: 9.2pt; line-height: 1.35; }
+.rp-tbl th, .rp-tbl td { border: 1px solid #222; padding: 4px 6px; vertical-align: middle; text-align: left; }
+.rp-tbl th { background: #fff; font-weight: 700; text-align: center; font-size: 9.3pt; color: #111; text-transform: none; letter-spacing: 0; padding: 6px; }
+.rp-tbl td.c { text-align: center; }
+.rp-tbl td.top { vertical-align: top; }
+.rp-tbl tr.sub-first td.it { border-bottom: 0; padding-bottom: 2px; }
+.rp-tbl tr.sub-mid td.it { border-top: 0; border-bottom: 0; padding-top: 2px; padding-bottom: 2px; }
+.rp-tbl tr.sub-last td.it { border-top: 0; padding-top: 2px; }
+.rp-ket { font-size: 8.2pt; font-weight: 500; letter-spacing: .01em; }
+.rp-ttd-wrap { display: flex; justify-content: flex-end; margin-top: 18px; padding-right: 12%; break-inside: avoid; }
+.rp-ttd { text-align: left; font-size: 9.5pt; min-width: 170px; }
+.rp-ttd .gap { height: 52px; }
+.rp-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid #222; text-align: right; font-size: 7.8pt; font-weight: 700; letter-spacing: .02em; }
+
 @media (max-width: 720px) {
   .rp-preview-wrap { padding: 8px; }
-  .rapor-sheet { width: 100%; min-height: auto; padding: 14px; }
+  .rp-page { width: 100%; min-height: auto; padding: 14px; }
+  .rp-cover { padding: 24px 14px; }
+  .rp-cover-box { width: 100%; }
 }
 @media print {
   html, body { background: #fff !important; }
   #gate-screen, #public-ortu-screen, #login-screen, #loading-overlay, #toast-wrap, .topbar, .nav-tabs, .page-header, .rp-controls, dialog { display: none !important; }
   #app, .main, #page-rapor { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .rp-preview-wrap { background: transparent !important; padding: 0 !important; overflow: visible !important; }
-  .rapor-sheet { width: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; break-after: page; page-break-after: always; }
-  .rapor-sheet:last-child { break-after: auto; page-break-after: auto; }
-}
-</style>
+  .rp-page { width: auto !important; min-height: 266mm !important; margin: 0 !important; padding: 6mm 4mm 4mm !important; box-shadow: none !important; border-radius: 0 !important; break-after: page; page-break-after: always; }
+  .rp-page.rp-cover { min-height: 266mm !important; padding: 14mm 12mm 6mm !important; }
+  .rp-page:last-child { break-after: auto; page-break-after: auto; }
+}</style>
 </head>
 <body>
 
@@ -982,7 +997,7 @@ td.jd-ok:hover { background:#fbfaf6; }
 
     <!-- PAGE CETAK RAPOR SEMESTER -->
     <div class="page" id="page-rapor">
-      <div class="page-header"><h2>Cetak Rapor Semester BTQ & Tahfidz</h2><p>Rekap otomatis capaian mengaji BTQ dan target hafalan buku pengembangan. Siap cetak langsung atau Simpan sebagai PDF.</p></div>
+      <div class="page-header"><h2>Cetak Rapor Keagamaan</h2><p>Format resmi Hasil Belajar Keagamaan Peserta Didik SD Muhammadiyah 2 Pekajangan. Siap cetak langsung atau Simpan sebagai PDF.</p></div>
       <div class="card rp-controls">
         <div class="card-header"><span class="card-title">Pengaturan Rapor</span></div>
         <div class="card-body">
@@ -995,40 +1010,52 @@ td.jd-ok:hover { background:#fbfaf6; }
               </select></div>
             <div class="form-group"><label for="rp-sem">Semester</label>
               <select id="rp-sem" onchange="renderRapor()">
-                <option value="1">Semester 1 (Ganjil)</option>
-                <option value="2">Semester 2 (Genap)</option>
+                <option value="1">Semester I (Ganjil)</option>
+                <option value="2">Semester II (Genap)</option>
               </select></div>
-            <div class="form-group"><label for="rp-ta">Tahun Pelajaran</label><input type="text" id="rp-ta" onchange="renderRapor()"></div>
-            <div class="form-group"><label for="rp-siswa">Santri</label><select id="rp-siswa" onchange="renderRapor()"></select></div>
+            <div class="form-group"><label for="rp-ta">Tahun Pelajaran</label><input type="text" id="rp-ta" oninput="simpanPrefRapor(); renderRapor()"></div>
+            <div class="form-group"><label for="rp-siswa">Peserta Didik</label><select id="rp-siswa" onchange="renderRapor()"></select></div>
             <div class="form-group"><label for="rp-kertas">Ukuran Kertas</label>
               <select id="rp-kertas" onchange="aturKertasRapor()">
                 <option value="A4">A4 (210 × 297 mm)</option>
                 <option value="F4">F4 (215 × 330 mm)</option>
               </select></div>
-            <div class="form-group"><label for="rp-target-btq">Target Mengaji Kelas Ini</label>
-              <select id="rp-target-btq" onchange="simpanPrefRapor(); renderRapor()">
-                <option value="jilid1">Tuntas Jilid 1</option><option value="jilid2">Tuntas Jilid 2</option>
-                <option value="jilid3">Tuntas Jilid 3</option><option value="jilid4">Tuntas Jilid 4</option>
-                <option value="jilid5">Tuntas Jilid 5</option><option value="jilid6">Tuntas Jilid 6</option>
-                <option value="alquran">Al-Qur'an</option>
+            <div class="form-group"><label for="rp-jab-ttd">Jabatan Penanda Tangan</label><input type="text" id="rp-jab-ttd" placeholder="Contoh: Ustadzah kelas V" oninput="simpanPrefRapor(); renderRapor()"></div>
+            <div class="form-group"><label for="rp-pembimbing">Nama Ustadz / Ustadzah</label><input type="text" id="rp-pembimbing" oninput="simpanPrefRapor(); renderRapor()"></div>
+            <div class="form-group"><label for="rp-def-praktik">Bawaan Nilai Praktik (Solat, Dhuha, Asma'ul Husna)</label>
+              <select id="rp-def-praktik" onchange="simpanPrefRapor(); renderRapor()">
+                <option value="A">A (TUNTAS)</option>
+                <option value="B">B (TUNTAS)</option>
+                <option value="C">C (BELUM TUNTAS)</option>
               </select></div>
-            <div class="form-group"><label for="rp-pembimbing">Pembimbing BTQ</label><input type="text" id="rp-pembimbing" oninput="simpanPrefRapor(); renderRapor()"></div>
-            <div class="form-group"><label for="rp-kepsek">Kepala Sekolah</label><input type="text" id="rp-kepsek" oninput="simpanPrefRapor(); renderRapor()"></div>
-            <div class="form-group"><label for="rp-tgl">Tempat & Tanggal Rapor</label><input type="text" id="rp-tgl" oninput="simpanPrefRapor(); renderRapor()"></div>
           </div>
-          <div id="rp-catatan-box" class="form-group" style="margin-top:12px; display:none">
-            <label for="rp-catatan">Catatan Pembimbing (khusus santri terpilih, opsional untuk disunting)</label>
-            <textarea id="rp-catatan" rows="2" placeholder="Kosongkan untuk memakai catatan otomatis dari capaian anak" oninput="simpanCatatanRapor()"></textarea>
+
+          <div id="rp-praktik-box" class="rp-praktik-grid" style="display:none">
+            <div class="form-group"><label for="rp-nisn">NISN Santri (opsional)</label><input type="text" id="rp-nisn" placeholder="Misal: 0145004796" oninput="simpanDataSantriRapor()"></div>
+            <div class="form-group"><label for="rp-n-solat">1. Tuntunan Solat</label>
+              <select id="rp-n-solat" onchange="simpanDataSantriRapor()"><option value="">Ikut Bawaan</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></div>
+            <div class="form-group"><label for="rp-n-dhuha">3. Tuntunan Sholat Dhuha</label>
+              <select id="rp-n-dhuha" onchange="simpanDataSantriRapor()"><option value="">Ikut Bawaan</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></div>
+            <div class="form-group"><label for="rp-n-iqra">5. Nilai IQRA' (Override)</label>
+              <select id="rp-n-iqra" onchange="simpanDataSantriRapor()"><option value="">Otomatis dari BTQ</option><option value="A">A</option><option value="A-">A-</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></div>
+            <div class="form-group"><label for="rp-n-asma">6. Asma'ul Husna</label>
+              <select id="rp-n-asma" onchange="simpanDataSantriRapor()"><option value="">Ikut Bawaan</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></div>
           </div>
+
           <div class="rp-actions">
-            <span class="card-note">Tips PDF: pilih tujuan <b>Simpan sebagai PDF</b> di jendela cetak dan matikan opsi <i>Header & footer</i>.</span>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center">
+              <label class="rp-check"><input type="checkbox" id="rp-sampul" checked onchange="simpanPrefRapor(); renderRapor()"> Sertakan Halaman Sampul</label>
+              <input type="file" id="rp-logo-inp" accept="image/*" style="display:none" onchange="unggahLogoRapor(this)">
+              <button type="button" class="btn btn-outline btn-xs" onclick="document.getElementById('rp-logo-inp').click()">🖼️ Ganti Logo Sekolah</button>
+              <button type="button" class="btn btn-outline btn-xs" id="rp-logo-reset" style="display:none" onclick="hapusLogoRapor()">Reset Logo</button>
+            </div>
             <button type="button" class="btn btn-primary" style="width:auto; min-width:220px" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button>
           </div>
         </div>
       </div>
       <div class="rp-preview-wrap" id="rapor-print-area"></div>
     </div>
-
+    
   </div>
 </div>
 
@@ -2811,62 +2838,103 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#pt-isi tr[data-g]')) { e.preventDefault(); e.target.click(); } });
 
-// ==================== CETAK RAPOR SEMESTER ====================
+// ==================== CETAK RAPOR SEMESTER (FORMAT RESMI SD MUH 2 PEKAJANGAN) ====================
 let raporInited = false;
+const ROMAWI = { 1:'I', 2:'II', 3:'III', 4:'IV', 5:'V', 6:'VI' };
+const LOGO_DEFAULT_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='55' fill='none' stroke='%23111' stroke-width='4'/%3E%3Ccircle cx='60' cy='60' r='34' fill='none' stroke='%23111' stroke-width='2.5'/%3E%3Ctext x='60' y='21' font-family='Arial,sans-serif' font-size='9.5' font-weight='700' text-anchor='middle' fill='%23111'%3ESD MUHAMMADIYAH 2%3C/text%3E%3Ctext x='60' y='108' font-family='Arial,sans-serif' font-size='10' font-weight='700' text-anchor='middle' fill='%23111'%3EPEKAJANGAN%3C/text%3E%3Cg stroke='%23111' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M60 32v14M44 37l6 12M76 37l-6 12M33 48l11 8M87 48l-11 8'/%3E%3C/g%3E%3Ctext x='60' y='73' font-family='Amiri,serif' font-size='22' font-weight='700' text-anchor='middle' fill='%23111'%3E%D9%85%D8%AD%D9%85%D8%AF%3C/text%3E%3C/svg%3E";
+
 function prefRapor() { try { return JSON.parse(localStorage.getItem('btq_rp_pref') || '{}') || {}; } catch (e) { return {}; } }
 function simpanPrefRapor() {
   const p = prefRapor();
   const k = kelasAngka(document.getElementById('rp-kelas').value);
-  p['tgt_' + k] = document.getElementById('rp-target-btq').value;
+  p.ta = document.getElementById('rp-ta').value;
+  p['jab_' + k] = document.getElementById('rp-jab-ttd').value;
   p.pembimbing = document.getElementById('rp-pembimbing').value;
-  p.kepsek = document.getElementById('rp-kepsek').value;
-  p.tgl = document.getElementById('rp-tgl').value;
+  p.defPraktik = document.getElementById('rp-def-praktik').value;
+  p.sampul = document.getElementById('rp-sampul').checked;
   p.kertas = document.getElementById('rp-kertas').value;
   try { localStorage.setItem('btq_rp_pref', JSON.stringify(p)); } catch (e) {}
 }
-function noteRaporMap() { try { return JSON.parse(localStorage.getItem('btq_rp_notes') || '{}') || {}; } catch (e) { return {}; } }
-function noteRaporKey(sid) { return sid + '|' + document.getElementById('rp-sem').value + '|' + document.getElementById('rp-ta').value; }
-function simpanCatatanRapor() {
+
+function raporExtraMap() { try { return JSON.parse(localStorage.getItem('btq_rp_extra') || '{}') || {}; } catch (e) { return {}; } }
+function raporExtraKey(sid) { return sid + '|' + document.getElementById('rp-sem').value + '|' + document.getElementById('rp-ta').value.trim(); }
+function simpanDataSantriRapor() {
   const sid = document.getElementById('rp-siswa').value; if (!sid) return;
-  const m = noteRaporMap();
-  const v = document.getElementById('rp-catatan').value;
-  if (v.trim()) m[noteRaporKey(sid)] = v; else delete m[noteRaporKey(sid)];
-  try { localStorage.setItem('btq_rp_notes', JSON.stringify(m)); } catch (e) {}
+  const m = raporExtraMap();
+  m[raporExtraKey(sid)] = {
+    nisn: document.getElementById('rp-nisn').value.trim(),
+    solat: document.getElementById('rp-n-solat').value,
+    dhuha: document.getElementById('rp-n-dhuha').value,
+    iqra: document.getElementById('rp-n-iqra').value,
+    asma: document.getElementById('rp-n-asma').value
+  };
+  try { localStorage.setItem('btq_rp_extra', JSON.stringify(m)); } catch (e) {}
   renderRapor();
 }
+
+function unggahLogoRapor(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { localStorage.setItem('btq_rp_logo', String(r.result)); } catch (e) { toast('Ukuran gambar terlalu besar.', 'err'); return; }
+    perbaruiTombolLogo(); renderRapor(); toast('Logo sekolah disimpan.');
+  };
+  r.readAsDataURL(f);
+}
+function hapusLogoRapor() {
+  try { localStorage.removeItem('btq_rp_logo'); } catch (e) {}
+  document.getElementById('rp-logo-inp').value = '';
+  perbaruiTombolLogo(); renderRapor();
+}
+function perbaruiTombolLogo() {
+  let ada = false; try { ada = !!localStorage.getItem('btq_rp_logo'); } catch (e) {}
+  const btn = document.getElementById('rp-logo-reset'); if (btn) btn.style.display = ada ? '' : 'none';
+}
+function logoRaporSrc() {
+  try { return localStorage.getItem('btq_rp_logo') || LOGO_DEFAULT_SVG; } catch (e) { return LOGO_DEFAULT_SVG; }
+}
+
 function aturKertasRapor() {
   const k = document.getElementById('rp-kertas').value;
-  document.getElementById('raporPageCss').textContent = k === 'F4' ? '@page{size:215mm 330mm;margin:12mm}' : '@page{size:A4;margin:12mm}';
+  document.getElementById('raporPageCss').textContent = k === 'F4' ? '@page{size:215mm 330mm;margin:10mm}' : '@page{size:A4;margin:10mm}';
   simpanPrefRapor();
 }
+
 function initRapor() {
   const p = prefRapor();
   if (!raporInited) {
     const today = hariIniKey(), y = parseInt(today.slice(0, 4), 10), sem = semesterDari(today);
     document.getElementById('rp-sem').value = String(sem);
-    document.getElementById('rp-ta').value = sem === 1 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
+    document.getElementById('rp-ta').value = p.ta || (sem === 1 ? `${y}/${y + 1}` : `${y - 1}/${y}`);
     const t = kelasGuru(today);
     const defK = (t.btq[0] || t.wali) ? ('Kelas ' + (t.btq[0] || t.wali)) : (localStorage.getItem('btq_kelas') || 'Kelas 1');
     const rpK = document.getElementById('rp-kelas');
     if ([...rpK.options].some(o => o.value === defK)) rpK.value = defK;
     document.getElementById('rp-pembimbing').value = p.pembimbing || (currentUser && currentUser.nama) || '';
-    document.getElementById('rp-kepsek').value = p.kepsek || ((JD.guru[0] && JD.guru[0].nama) || 'Muh. Fatchurrahman, ST');
-    document.getElementById('rp-tgl').value = p.tgl || ('Pekalongan, ' + new Date().toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' }));
+    if (p.defPraktik) document.getElementById('rp-def-praktik').value = p.defPraktik;
+    if (typeof p.sampul === 'boolean') document.getElementById('rp-sampul').checked = p.sampul;
     if (p.kertas) document.getElementById('rp-kertas').value = p.kertas;
     aturKertasRapor();
+    perbaruiTombolLogo();
     raporInited = true;
   }
   onRaporKelasChange();
 }
+
 function onRaporKelasChange() {
   const kelas = document.getElementById('rp-kelas').value, kN = kelasAngka(kelas), p = prefRapor();
-  document.getElementById('rp-target-btq').value = p['tgt_' + kN] || TARGET_BTQ_DEFAULT[kN] || 'jilid2';
+  const waliGid = JD.wali[String(kN)] || '';
+  const waliNama = waliGid ? ((JD.guru.find(g => g.id === waliGid) || {}).nama || '') : '';
+  document.getElementById('rp-jab-ttd').value = p['jab_' + kN] || ('Ustadz/Ustadzah kelas ' + (ROMAWI[kN] || kN));
+  if (!p.pembimbing && waliNama) document.getElementById('rp-pembimbing').value = waliNama;
+
   const list = db.siswa.filter(s => String(s.kelas).trim() === String(kelas).trim()).sort((a, b) => a.nama.localeCompare(b.nama));
   const sel = document.getElementById('rp-siswa'), lama = sel.value;
-  sel.innerHTML = `<option value="">Semua Santri ${escapeHtml(kelas)} (${list.length} anak)</option>` + list.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)}</option>`).join('');
+  sel.innerHTML = `<option value="">Semua Peserta Didik ${escapeHtml(kelas)} (${list.length} anak)</option>` + list.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)}</option>`).join('');
   if (list.some(s => String(s.id) === lama)) sel.value = lama;
   renderRapor();
 }
+
 function rentangSemester(sem, ta) {
   const m = /(\d{4})\s*\/\s*(\d{4})/.exec(String(ta || ''));
   const yNow = parseInt(hariIniKey().slice(0, 4), 10);
@@ -2874,106 +2942,158 @@ function rentangSemester(sem, ta) {
   const y2 = m ? parseInt(m[2], 10) : y1 + 1;
   return sem === 1 ? [y1 + '-07-01', y1 + '-12-31'] : [y2 + '-01-01', y2 + '-06-30'];
 }
-function predikatNilai(pctTarget, rataNilai, pctLancar) {
-  const skor = pctTarget !== null ? (pctTarget * 0.5 + (rataNilai ? (rataNilai / 80) * 100 : 75) * 0.3 + (pctLancar != null ? pctLancar : 75) * 0.2) : (rataNilai ? (rataNilai / 80) * 100 : 0);
-  if (skor >= 85) return 'A (Sangat Baik)';
-  if (skor >= 70) return 'B (Baik)';
-  if (skor >= 55) return 'C (Cukup)';
-  return 'D (Perlu Bimbingan)';
+
+function statusKet(huruf) {
+  const h = String(huruf || '').trim().toUpperCase();
+  if (!h || h === '—' || h === '-') return 'BELUM TUNTAS';
+  return h.startsWith('C') || h.startsWith('D') ? 'BELUM TUNTAS' : 'TUNTAS';
 }
-function raporSatuSantriHTML(s, opt) {
-  const sid = String(s.id).trim(), [tglA, tglB] = opt.rentang;
-  const setSem = db.setoran.filter(x => String(x.siswaId).trim() === sid && tglKey(x.tanggal) >= tglA && tglKey(x.tanggal) <= tglB).sort((a, b) => tglKey(a.tanggal).localeCompare(tglKey(b.tanggal)) || idUrut(a.id) - idUrut(b.id));
-  const hadirSet = setSem.filter(x => x.status !== 'tidak_hadir');
-  const absenSet = setSem.filter(x => x.status === 'tidak_hadir');
-  const awal = hadirSet[0] ? `${JILID_LABEL[hadirSet[0].jilid] || hadirSet[0].jilid} · ${halLabel(hadirSet[0].jilid, hadirSet[0].halaman)}` : '—';
-  const akhir = ngajiInfo(s);
-  const lancarSet = hadirSet.length ? Math.round(hadirSet.filter(x => x.status === 'lancar').length / hadirSet.length * 100) : null;
-  const nlSet = hadirSet.map(x => parseFloat(x.nilai)).filter(Number.isFinite);
-  const rataSet = nlSet.length ? (nlSet.reduce((a, b) => a + b, 0) / nlSet.length).toFixed(1) : '—';
 
-  const wAkhir = JILID_WEIGHT[akhir.key] || 1, wTgt = JILID_WEIGHT[opt.targetBtq] || 1;
-  const stBtq = wAkhir > wTgt ? '<span class="rp-st b">Melampaui Target</span>' : (wAkhir === wTgt ? '<span class="rp-st b">Tercapai</span>' : '<span class="rp-st c">Dalam Proses</span>');
-
-  const hi = hafalanInfo(s);
-  const ringkas = ringkasTarget(s, opt.sem);
-  const totTgt = ringkas.reduce((a, r) => a + r.total, 0), lulusTgt = ringkas.reduce((a, r) => a + r.lulus, 0);
-  const pctTgt = totTgt ? Math.round(lulusTgt / totTgt * 100) : null;
-
-  // Hafalan tambahan di luar target semester (nilai plus)
-  const tgtSet = new Set(targetMateri(s.kelas, opt.sem, 's'));
-  const ekstraMap = new Map();
-  db.hafalan.filter(h => String(h.siswaId).trim() === sid && h.status === 'lancar' && tglKey(h.tanggal) >= tglA && tglKey(h.tanggal) <= tglB).forEach(h => {
-    const mid = surahKeTargetId(h.surat);
-    if (!tgtSet.has(mid) && suratIndex(h.surat) > 0) {
-      const sn = JUZ30_LIST[suratIndex(h.surat)], ay = ayatAngka(h.ayat, AYAT_JUZ30[suratIndex(h.surat)]);
-      if (!ekstraMap.has(sn) || ay > ekstraMap.get(sn)) ekstraMap.set(sn, ay);
-    }
-  });
-  const ekstraList = [...ekstraMap.entries()].map(([sn, ay]) => `${sn} (${ay} ayat)`);
-
-  const kN = kelasAngka(s.kelas);
-  const waliGid = JD.wali[String(kN)] || '';
-  const waliPan = waliGid ? ((JD.guru.find(g => g.id === waliGid) || {}).nama || '') : '';
-  const notes = noteRaporMap();
-  const customNote = notes[s.id + '|' + opt.sem + '|' + opt.ta];
-  const autoNote = `Ananda ${s.nama} mencapai ${JILID_LABEL[akhir.key]}${akhir.key === 'alquran' ? (akhir.q ? ' (' + QURAN_NAMA[akhir.q.idx] + ' ayat ' + akhir.q.ayat + ')' : '') : ' halaman ' + (akhir.hal || 1)} pada pembelajaran BTQ` +
-    (totTgt ? ` dan telah menuntaskan ${lulusTgt} dari ${totTgt} materi target pengembangan al-Islam (${pctTgt}%). ` : '. ') +
-    (wAkhir >= wTgt && (pctTgt === null || pctTgt >= 80) ? 'Pertahankan semangat mengaji dan murojaah hafalannya di rumah.' : 'Mohon bimbingan dan pendampingan murojaah secara rutin di rumah agar capaian semakin optimal.');
-  const catatan = customNote ? customNote : autoNote;
-  const pred = predikatNilai(pctTgt, nlSet.length ? parseFloat(rataSet) : null, lancarSet);
-
-  const tblTarget = ringkas.filter(r => r.total).map(r => {
-    const rows = r.items.map((it, idx) => {
-      const st = it.hasil === 'B' ? '<span class="rp-st b">Lulus (B)</span>' : (it.hasil === 'C' ? '<span class="rp-st c">Mengulang (C)</span>' : '<span class="rp-st x">Belum</span>');
-      return `<tr><td style="width:28px;text-align:center">${idx + 1}</td><td>${escapeHtml(it.judul)}</td><td style="width:110px;text-align:center">${st}</td></tr>`;
-    }).join('');
-    return `<table class="rp-tbl"><thead><tr><th colspan="3">${KAT_INFO[r.kat].ikon} ${KAT_INFO[r.kat].nama} (${r.lulus} / ${r.total} tuntas)</th></tr></thead><tbody>${rows}</tbody></table>`;
+function subRowsHTML(no, ciri, items) {
+  if (!items.length) {
+    return `<tr><td class="c">${no}.</td><td>${escapeHtml(ciri)}</td><td>—</td><td class="c">—</td><td class="c rp-ket">BELUM TUNTAS</td></tr>`;
+  }
+  return items.map((it, i) => {
+    const cls = items.length === 1 ? '' : (i === 0 ? 'sub-first' : (i === items.length - 1 ? 'sub-last' : 'sub-mid'));
+    const kiri = i === 0 ? `<td class="c top" rowspan="${items.length}">${no}.</td><td class="top" rowspan="${items.length}">${escapeHtml(ciri)}</td>` : '';
+    return `<tr class="${cls}">${kiri}<td class="it">${i + 1}. ${escapeHtml(it.judul)}</td><td class="c it">${escapeHtml(it.nilai || '—')}</td><td class="c it rp-ket">${escapeHtml(statusKet(it.nilai))}</td></tr>`;
   }).join('');
-
-  return `<article class="rapor-sheet">
-    <div class="rp-kop">
-      <div class="sch">SD Muhammadiyah 2 Pekajangan</div>
-      <div class="ttl">Laporan Capaian Pembelajaran BTQ &amp; Tahfidz</div>
-      <div class="sub">${opt.sem === 1 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)'} · Tahun Pelajaran ${escapeHtml(opt.ta)}</div>
-    </div>
-    <table class="rp-idt">
-      <tr><td style="width:110px">Nama Santri</td><td style="width:45%">: <b>${escapeHtml(s.nama)}</b></td><td style="width:115px">Kelas</td><td>: ${escapeHtml(s.kelas)}</td></tr>
-      <tr><td>Nomor Induk</td><td>: ${escapeHtml(s.id)}</td><td>Wali Kelas</td><td>: ${escapeHtml(waliPan || '—')}</td></tr>
-    </table>
-
-    <div class="rp-sec">A. Capaian Mengaji (BTQ)</div>
-    <table class="rp-tbl">
-      <tr><th style="width:24%">Awal Semester</th><th style="width:28%">Posisi Akhir Semester</th><th style="width:20%">Target Kelas</th><th style="width:14%">Kehadiran</th><th style="width:14%">Status</th></tr>
-      <tr>
-        <td>${escapeHtml(awal)}</td>
-        <td><b>${JILID_LABEL[akhir.key]}</b>${akhir.key === 'alquran' ? (akhir.q ? '<br><small>' + escapeHtml(QURAN_NAMA[akhir.q.idx]) + ' ayat ' + akhir.q.ayat + '</small>' : '') : ' (Hal ' + (akhir.hal || 1) + ')'}</td>
-        <td>${escapeHtml(JILID_LABEL[opt.targetBtq] || opt.targetBtq)}</td>
-        <td>${hadirSet.length} hadir${absenSet.length ? '<br><small>' + absenSet.length + ' absen</small>' : ''}</td>
-        <td>${stBtq}</td>
-      </tr>
-      <tr>
-        <td colspan="5">Rata-rata nilai BTQ: <b>${rataSet}</b> · Kelancaran setoran: <b>${lancarSet == null ? '—' : lancarSet + '%'}</b> · Predikat: <b>${pred}</b></td>
-      </tr>
-    </table>
-
-    <div class="rp-sec">B. Capaian Hafalan Juz 30 &amp; Target Buku Pengembangan</div>
-    <p style="font-size:9.3pt;margin:0 0 6px">Progres Hafalan Juz 30 terjauh: <b>${escapeHtml(hi.label)}</b> ${escapeHtml(hi.ayatLabel)} · <b>${hi.persen}%</b> dari Juz 30 · Ketuntasan target semester: <b>${lulusTgt}/${totTgt} (${pctTgt == null ? 0 : pctTgt}%)</b></p>
-    ${tblTarget || '<p style="font-size:9.2pt;color:#666">Belum ada target terkonfigurasi untuk kelas ini.</p>'}
-    ${ekstraList.length ? `<p style="font-size:9pt;margin:2px 0 6px"><b>Hafalan Tambahan (di luar target semester):</b> ${escapeHtml(ekstraList.join(', '))}</p>` : ''}
-
-    <div class="rp-sec">C. Catatan Pembimbing</div>
-    <div class="rp-note">${escapeHtml(catatan)}</div>
-
-    <table class="rp-sign">
-      <tr>
-        <td>Orang Tua / Wali Murid<div class="gap"></div>( ........................................ )</td>
-        <td>Mengetahui,<br>Kepala Sekolah<div class="gap"></div><b><u>${escapeHtml(opt.kepsek || '—')}</u></b></td>
-        <td>${escapeHtml(opt.tgl || '—')}<br>Pembimbing BTQ<div class="gap"></div><b><u>${escapeHtml(opt.pembimbing || '—')}</u></b></td>
-      </tr>
-    </table>
-  </article>`;
 }
+
+function raporSatuSantriHTML(s, opt) {
+  const sid = String(s.id).trim(), kN = kelasAngka(s.kelas), rom = ROMAWI[kN] || String(kN);
+  const semRom = opt.sem === 1 ? 'I' : 'II', semLabel = opt.sem === 1 ? '1(Satu)' : '2(Dua)';
+  const [tglA, tglB] = opt.rentang;
+  const ex = raporExtraMap()[sid + '|' + opt.sem + '|' + opt.ta] || {};
+  const nisn = s.nisn || ex.nisn || '';
+  const nisTeks = nisn ? `${sid} / ${nisn}` : sid;
+
+  // 1, 3, 6: Praktik (Solat, Dhuha, Asma'ul Husna)
+  const nSolat = ex.solat || opt.defPraktik || 'A';
+  const nDhuha = ex.dhuha || opt.defPraktik || 'A';
+  const nAsma = ex.asma || opt.defPraktik || 'A';
+
+  // 5: IQRA' / Mengaji BTQ
+  const akhir = ngajiInfo(s);
+  const iqraTeks = akhir.key === 'alquran'
+    ? `AL-QUR'AN${akhir.q ? ' (' + QURAN_NAMA[akhir.q.idx] + ' ayat ' + akhir.q.ayat + ')' : ''}`
+    : `${(JILID_LABEL[akhir.key] || 'JILID 1').toUpperCase()} (Hal. ${akhir.hal || 1})`;
+  const setSem = db.setoran.filter(x => String(x.siswaId).trim() === sid && tglKey(x.tanggal) >= tglA && tglKey(x.tanggal) <= tglB && x.status !== 'tidak_hadir');
+  const nlSet = setSem.map(x => parseFloat(x.nilai)).filter(Number.isFinite);
+  const rataSet = nlSet.length ? nlSet.reduce((a, b) => a + b, 0) / nlSet.length : null;
+  let nIqra = ex.iqra || '';
+  if (!nIqra) {
+    if (rataSet != null) nIqra = rataSet >= 78 ? 'A' : (rataSet >= 72 ? 'B+' : (rataSet >= 65 ? 'B' : 'C'));
+    else nIqra = 'B';
+  }
+
+  // 2, 4, 7: Target Semester (Do'a, Tahfidz, Hadits) dari Capaian + Hafalan Juz 30
+  const cap = capaianSantri(sid, kN, opt.sem);
+  const ambilTarget = kat => targetMateri(s.kelas, opt.sem, kat).map(mid => {
+    const rec = cap[mid];
+    let judul = (MATERI.m[mid] || [kat, mid])[1];
+    if (kat === 's') judul = 'Surah ' + judul.replace(/\s*\(QS\.\s*\d+\)$/i, '');
+    const hsl = rec ? String(rec.nilai).trim().toUpperCase() : '';
+    return { judul, nilai: hsl || 'C' }; // jika belum pernah diuji pada target, tampil C (BELUM TUNTAS) seperti di rapor sekolah
+  });
+  const listDoa = ambilTarget('d');
+  const listTahfidz = ambilTarget('s');
+  const listHadis = ambilTarget('h');
+
+  const coverHTML = opt.sampul ? `
+  <article class="rp-page rp-cover">
+    <div>
+      <img class="rp-cover-logo" src="${opt.logo}" alt="Logo SD Muhammadiyah 2 Pekajangan">
+      <div class="rp-cover-title">HASIL BELAJAR<br>KEAGAMAAN PESERTA DIDIK<br>SEMESTER ${semRom}</div>
+    </div>
+    <div>
+      <div class="rp-cover-lbl">Nama Peserta Didik</div>
+      <div class="rp-cover-box">${escapeHtml(String(s.nama || '').toUpperCase())}</div>
+      <div class="rp-cover-lbl" style="margin-top:22px">NIS / NISN</div>
+      <div class="rp-cover-box">${escapeHtml(nisTeks)}</div>
+    </div>
+    <div>
+      <div class="rp-cover-school">SD MUHAMMADIYAH 2 PEKAJANGAN<br>KECAMATAN KEDUNGWUNI KABUPATEN PEKALONGAN<br>TAHUN PELAJARAN ${escapeHtml(opt.ta)}</div>
+      <div class="rp-foot">SD MUHAMMADIYAH 2 PEKAJANGAN</div>
+    </div>
+  </article>` : '';
+
+  const reportHTML = `
+  <article class="rp-page">
+    <table class="rp-idt">
+      <tr>
+        <td style="width:128px">Nama Peserta Didik</td><td style="width:45%">: ${escapeHtml(String(s.nama || '').toUpperCase())}</td>
+        <td style="width:82px">Kelas</td><td>: KELAS ${kN}</td>
+      </tr>
+      <tr>
+        <td>Nomor Induk/NISN</td><td>: ${escapeHtml(nisTeks)}</td>
+        <td>Semester</td><td>: ${semLabel}</td>
+      </tr>
+      <tr>
+        <td>Nama Sekolah</td><td>: SD MUHAMMADIYAH 2 PEKAJANGAN</td>
+        <td>TP</td><td>: ${escapeHtml(opt.ta)}</td>
+      </tr>
+    </table>
+
+    <table class="rp-tbl">
+      <thead>
+        <tr>
+          <th style="width:34px">No</th>
+          <th style="width:130px">Ciri Khusus</th>
+          <th>Pencapaian</th>
+          <th style="width:76px">Hasil yang<br>dicapai</th>
+          <th style="width:94px">Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="c">1.</td>
+          <td>Tuntunan Solat</td>
+          <td>Praktek Dari Awal Hingga Akhir</td>
+          <td class="c">${escapeHtml(nSolat)}</td>
+          <td class="c rp-ket">${statusKet(nSolat)}</td>
+        </tr>
+        ${subRowsHTML(2, 'Do’a Sehari-hari', listDoa)}
+        <tr>
+          <td class="c">3.</td>
+          <td>Tuntunan Sholat Dhuha</td>
+          <td>Praktek Sholat Dhuha dan Bacaan Sholat Dhuha Serta Dzikir Setelah Sholat Dhuha</td>
+          <td class="c">${escapeHtml(nDhuha)}</td>
+          <td class="c rp-ket">${statusKet(nDhuha)}</td>
+        </tr>
+        ${subRowsHTML(4, 'Tahfidz', listTahfidz)}
+        <tr>
+          <td class="c">5.</td>
+          <td>IQRA’</td>
+          <td>1. ${escapeHtml(iqraTeks)}</td>
+          <td class="c">${escapeHtml(nIqra)}</td>
+          <td class="c rp-ket">${statusKet(nIqra)}</td>
+        </tr>
+        <tr>
+          <td class="c">6.</td>
+          <td>Asma’ul Husna</td>
+          <td>Melantunkan Asmaul Husna Sesuai Dengan Apa Yang Sudah Diajarkan</td>
+          <td class="c">${escapeHtml(nAsma)}</td>
+          <td class="c rp-ket">${statusKet(nAsma)}</td>
+        </tr>
+        ${subRowsHTML(7, 'Hafalan Hadits Pendek', listHadis)}
+      </tbody>
+    </table>
+
+    <div class="rp-ttd-wrap">
+      <div class="rp-ttd">
+        <div>${escapeHtml(opt.jabTtd || ('Ustadz/Ustadzah kelas ' + rom))}</div>
+        <div class="gap"></div>
+        <div><b>${escapeHtml(opt.pembimbing || '—')}</b></div>
+      </div>
+    </div>
+
+    <div class="rp-foot">SD MUHAMMADIYAH 2 PEKAJANGAN</div>
+  </article>`;
+
+  return coverHTML + reportHTML;
+}
+
 function renderRapor() {
   const area = document.getElementById('rapor-print-area'); if (!area) return;
   const kelas = document.getElementById('rp-kelas').value;
@@ -2983,21 +3103,25 @@ function renderRapor() {
   const opt = {
     sem, ta,
     rentang: rentangSemester(sem, ta),
-    targetBtq: document.getElementById('rp-target-btq').value,
+    jabTtd: document.getElementById('rp-jab-ttd').value.trim(),
     pembimbing: document.getElementById('rp-pembimbing').value.trim(),
-    kepsek: document.getElementById('rp-kepsek').value.trim(),
-    tgl: document.getElementById('rp-tgl').value.trim()
+    defPraktik: document.getElementById('rp-def-praktik').value,
+    sampul: document.getElementById('rp-sampul').checked,
+    logo: logoRaporSrc()
   };
 
-  const catBox = document.getElementById('rp-catatan-box');
-  const catInput = document.getElementById('rp-catatan');
+  const pBox = document.getElementById('rp-praktik-box');
   if (sid) {
-    catBox.style.display = 'block';
-    if (document.activeElement !== catInput) {
-      catInput.value = noteRaporMap()[noteRaporKey(sid)] || '';
-    }
+    pBox.style.display = 'grid';
+    const ex = raporExtraMap()[raporExtraKey(sid)] || {};
+    const sis = db.siswa.find(x => String(x.id).trim() === String(sid).trim());
+    if (document.activeElement !== document.getElementById('rp-nisn')) document.getElementById('rp-nisn').value = ex.nisn || (sis && sis.nisn) || '';
+    document.getElementById('rp-n-solat').value = ex.solat || '';
+    document.getElementById('rp-n-dhuha').value = ex.dhuha || '';
+    document.getElementById('rp-n-iqra').value = ex.iqra || '';
+    document.getElementById('rp-n-asma').value = ex.asma || '';
   } else {
-    catBox.style.display = 'none';
+    pBox.style.display = 'none';
   }
 
   let list = db.siswa
@@ -3017,11 +3141,10 @@ function cetakRapor() {
   const kelas = document.getElementById('rp-kelas').value;
   const sem = document.getElementById('rp-sem').value;
   const judulLama = document.title;
-  document.title = `Rapor BTQ ${kelas} Semester ${sem}`;
+  document.title = `Rapor Keagamaan ${kelas} Semester ${sem}`;
   window.print();
   setTimeout(() => { document.title = judulLama; }, 600);
 }
-
 window.onload = () => {
   document.getElementById('im-tgl').value = hariIniKey();
   muatDataDariCloud().then(pulihSesi);
