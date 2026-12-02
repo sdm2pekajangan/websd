@@ -399,6 +399,9 @@ const DEFAULT_CFG = {
   hariKerja: [1,2,3,4,5,6],
   jamMasuk: '07:00',
   jamPulang: '14:00',
+  jamPulangPiket: '14:10',          // Senin-Kamis, petugas piket
+  jamPulangAkhirPekan: '10:35',     // Jumat & Sabtu, bukan piket
+  jamPulangAkhirPekanPiket: '10:40',// Jumat & Sabtu, petugas piket
   jamTarget: 7,
   jenisGuru: {},
   denda: {
@@ -440,6 +443,9 @@ function mergeCfg(src, fallback){
     hariKerja: Array.isArray(src.hariKerja) && src.hariKerja.length ? src.hariKerja : base.hariKerja,
     jamMasuk: src.jamMasuk || base.jamMasuk,
     jamPulang: src.jamPulang || base.jamPulang,
+    jamPulangPiket: src.jamPulangPiket || base.jamPulangPiket,
+    jamPulangAkhirPekan: src.jamPulangAkhirPekan || base.jamPulangAkhirPekan,
+    jamPulangAkhirPekanPiket: src.jamPulangAkhirPekanPiket || base.jamPulangAkhirPekanPiket,
     jamTarget: src.jamTarget || base.jamTarget,
     jenisGuru: {...(src.jenisGuru || {})},
     denda: {
@@ -690,13 +696,22 @@ const isPiketDay = (guruId, tanggal) => {
   const dow = new Date(tanggal + 'T00:00:00').getDay();
   return (CFG.piket.jadwal[dow] || []).includes(guruId);
 };
+// Jam pulang acuan: Jumat & Sabtu lebih awal; petugas piket punya jam sendiri.
+function jamPulangAcuan(guruId, tanggal){
+  const dow = new Date(tanggal + 'T00:00:00').getDay();
+  const pk = guruId ? isPiketDay(guruId, tanggal) : false;
+  if (dow === 5 || dow === 6){
+    return (pk && CFG.jamPulangAkhirPekanPiket) ? CFG.jamPulangAkhirPekanPiket : (CFG.jamPulangAkhirPekan || CFG.jamPulang);
+  }
+  return (pk && CFG.jamPulangPiket) ? CFG.jamPulangPiket : CFG.jamPulang;
+}
 function jamMasukAcuan(guruId, tanggal){
   if (isPiketDay(guruId, tanggal) && CFG.piket.gunakanJamPiket && CFG.piket.jamMasukPiket) return CFG.piket.jamMasukPiket;
   return CFG.jamMasuk;
 }
 
 function resolveRecord(r, tanggal, guruId, activeDates, hasValidData){
-  const today = iso(new Date()), nowM = mnt(nowHM()), mPulang = mnt(CFG.jamPulang) ?? 840;
+  const today = iso(new Date()), nowM = mnt(nowHM()), mPulang = mnt(jamPulangAcuan(guruId, tanggal)) ?? 840;
   const selesai = (tanggal < today) || (tanggal === today && nowM >= mPulang);
   const isWk = kerja(tanggal);
   const active = hasValidData && (!CFG.denda.hanyaHariAdaAbsen || (activeDates && activeDates.has(tanggal)));
@@ -793,7 +808,7 @@ function hitungDendaHari(r, tanggal, guruId){
     }
   }
 
-  const mOut = mnt(r.pulang), mPulang = mnt(CFG.jamPulang);
+  const mOut = mnt(r.pulang), mPulang = mnt(jamPulangAcuan(guruId, tanggal));
   const isPulangCepat = (r.sp === 'H' && mOut != null && mPulang != null && mOut < mPulang);
   if (CFG.denda.pulangAwalAktif && (r.autoPulangAwal || isPulangCepat)){
     res.pulangAwal = true;
@@ -1874,7 +1889,10 @@ async function loadSet(){
         <div><label class="f" for="cfgSekolah">Nama Sekolah</label><input type="text" id="cfgSekolah" value="${esc(CFG.sekolah)}"></div>
         <div><label class="f" for="cfgTarget">Target Jam Kerja / Hari (Jam)</label><input type="number" id="cfgTarget" min="1" max="16" step="0.5" value="${CFG.jamTarget}"></div>
         <div><label class="f" for="cfgMasuk">Jam Masuk Standar (Batas Telat)</label><input type="time" id="cfgMasuk" value="${CFG.jamMasuk}"></div>
-        <div><label class="f" for="cfgPulang">Jam Pulang Standar (Batas Pulang Awal)</label><input type="time" id="cfgPulang" value="${CFG.jamPulang}"></div>
+        <div><label class="f" for="cfgPulang">Jam Pulang Senin–Kamis (Batas Pulang Awal)</label><input type="time" id="cfgPulang" value="${CFG.jamPulang}"></div>
+        <div><label class="f" for="cfgPulangPiket">Jam Pulang Piket Senin–Kamis</label><input type="time" id="cfgPulangPiket" value="${CFG.jamPulangPiket}"></div>
+        <div><label class="f" for="cfgPulangAkhir">Jam Pulang Jumat &amp; Sabtu</label><input type="time" id="cfgPulangAkhir" value="${CFG.jamPulangAkhirPekan}"></div>
+        <div><label class="f" for="cfgPulangAkhirPiket">Jam Pulang Piket Jumat &amp; Sabtu</label><input type="time" id="cfgPulangAkhirPiket" value="${CFG.jamPulangAkhirPekanPiket}"></div>
       </div>
       <div style="margin-top:12px">
         <label class="f">Hari Kerja Aktif</label>
@@ -1979,6 +1997,9 @@ async function loadSet(){
     CFG.jamTarget = Number($('#cfgTarget').value || 7);
     CFG.jamMasuk = $('#cfgMasuk').value || '07:00';
     CFG.jamPulang = $('#cfgPulang').value || '14:00';
+    CFG.jamPulangPiket = $('#cfgPulangPiket').value || '14:10';
+    CFG.jamPulangAkhirPekan = $('#cfgPulangAkhir').value || '10:35';
+    CFG.jamPulangAkhirPekanPiket = $('#cfgPulangAkhirPiket').value || '10:40';
     CFG.hariKerja = hk;
 
     document.querySelectorAll('.cfg-jn:checked').forEach(i => { CFG.jenisGuru[i.dataset.gid] = i.value; });
