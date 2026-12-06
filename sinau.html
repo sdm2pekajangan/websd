@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bank Soal</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
@@ -83,6 +84,39 @@ textarea.json{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .footer a{color:var(--gold);font-weight:700;text-decoration:none}
 .hidden{display:none!important}
 @media (prefers-reduced-motion: no-preference){.tab,.btn{transition:background .15s,color .15s}}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.tab,.btn,.pil,select,input,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{padding-bottom:max(40px,calc(env(safe-area-inset-bottom,0px) + 24px))}
+@media (max-width:600px){
+  h1{font-size:20px}
+  h2{font-size:18px}
+  .brand{padding-top:14px}
+  .brand-in{gap:10px;padding-bottom:14px}
+  .crest{max-width:100%;font-size:13px;padding:6px 10px}
+  .crest img{height:36px;max-width:46px}
+  .kicker{font-size:13px}
+  nav.tabs{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin-inline:-16px;padding-inline:16px;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav.tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;scroll-snap-align:start;min-height:44px;padding:10px 14px;white-space:nowrap}
+  .btn{min-height:44px;padding:10px 16px}
+  .btn.small{min-height:44px;padding:8px 12px}
+  select,input[type=text],input[type=number],textarea{min-height:44px;font-size:16px}
+  .pil{min-height:44px;padding:11px 12px}
+  .pil input{width:20px;height:20px;margin-top:2px}
+  .row{flex-direction:column;align-items:stretch}
+  .row>.field,.field{width:100%;max-width:100%}
+  select{width:100%;max-width:100%}
+  .aksi{flex-direction:column;align-items:stretch}
+  .aksi .btn{width:100%}
+  .panel,.q{padding:14px}
+  .skor{font-size:26px}
+  th,td{padding:8px 9px;font-size:14px}
+  .opsi.bs .pil{flex:1 1 100%}
+  .jodoh-row>span,.jodoh-row select{flex-basis:100%}
+  .grid2{grid-template-columns:1fr}
+  .footer-in{flex-direction:column;align-items:flex-start}
+}
 </style>
 </head>
 <body>
