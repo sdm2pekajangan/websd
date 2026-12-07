@@ -2891,9 +2891,8 @@ function perbaruiTombolLogo() {
   const btn = document.getElementById('rp-logo-reset'); if (btn) btn.style.display = ada ? '' : 'none';
 }
 function logoRaporSrc() {
-  try { return localStorage.getItem('btq_rp_logo') || LOGO_DEFAULT_SVG; } catch (e) { return LOGO_DEFAULT_SVG; }
+  try { return localStorage.getItem('btq_rp_logo') || 'logo.webp'; } catch (e) { return 'logo.webp'; }
 }
-
 function aturKertasRapor() {
   const k = document.getElementById('rp-kertas').value;
   document.getElementById('raporPageCss').textContent = k === 'F4' ? '@page{size:215mm 330mm;margin:10mm}' : '@page{size:A4;margin:10mm}';
@@ -3003,7 +3002,7 @@ function raporSatuSantriHTML(s, opt) {
   const coverHTML = opt.sampul ? `
   <article class="rp-page rp-cover">
     <div>
-      <img class="rp-cover-logo" src="${opt.logo}" alt="Logo SD Muhammadiyah 2 Pekajangan">
+      <img class="rp-cover-logo" src="${opt.logo}" alt="Logo SD Muhammadiyah 2 Pekajangan" onerror="this.onerror=null;this.src=LOGO_DEFAULT_SVG">
       <div class="rp-cover-title">HASIL BELAJAR<br>KEAGAMAAN PESERTA DIDIK<br>SEMESTER ${semRom}</div>
     </div>
     <div>
@@ -3136,12 +3135,14 @@ function renderRapor() {
   area.innerHTML = list.map(s => raporSatuSantriHTML(s, opt)).join('');
 }
 
-function cetakRapor() {
+async function cetakRapor() {
   aturKertasRapor();
   const kelas = document.getElementById('rp-kelas').value;
   const sem = document.getElementById('rp-sem').value;
   const judulLama = document.title;
   document.title = `Rapor Keagamaan ${kelas} Semester ${sem}`;
+  const imgs = [...document.querySelectorAll('#rapor-print-area img')];
+  await Promise.all(imgs.map(i => i.complete ? Promise.resolve() : new Promise(r => { i.onload = i.onerror = r; })));
   window.print();
   setTimeout(() => { document.title = judulLama; }, 600);
 }
