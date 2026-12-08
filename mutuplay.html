@@ -1545,7 +1545,9 @@
 
   function streamChunksAroundPlayer(){const pcx=Math.floor(player.x/CHUNK_W),pcz=Math.floor(player.z/CHUNK_W);let gen=0;for(let dx=-RENDER_DIST;dx<=RENDER_DIST;dx++)for(let dz=-RENDER_DIST;dz<=RENDER_DIST;dz++){const k=chunkKey(pcx+dx,pcz+dz);if(!chunks.has(k)&&gen<2){generateChunk(pcx+dx,pcz+dz);gen++;}}}
   function updateSky(dt){
-    worldTime=(worldTime+dt*0.0032)%1;const ang=(worldTime-0.25)*Math.PI*2,sY=Math.sin(ang),sX=Math.cos(ang);
+  const isSiang = (worldTime >= 0.25 && worldTime < 0.75); // 06:00 - 18:00 WIB
+  const speed = isSiang ? (0.5 / 540) : (0.5 / 60);       // Siang 9 menit (540 dtk), Malam 1 menit (60 dtk)
+  worldTime = (worldTime + dt * speed) % 1;const ang=(worldTime-0.25)*Math.PI*2,sY=Math.sin(ang),sX=Math.cos(ang);
     sunLight.position.set(player.x+sX*60,sY*60,player.z+25);sunMesh.position.set(player.x+sX*95,player.y+sY*95,player.z+25);moonMesh.position.set(player.x-sX*95,player.y-sY*95,player.z-25);
     const dF=Math.max(0,Math.min(1,sY*1.5+0.35));
     sunLight.intensity = 0.18 + dF * 0.68;
