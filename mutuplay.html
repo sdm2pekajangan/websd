@@ -11,6 +11,7 @@
     }
   </script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
@@ -414,6 +415,12 @@
     "https://sdmutu-e5f46-default-rtdb.firebaseio.com",
     "https://sdmutu-e5f46-default-rtdb.europe-west1.firebasedatabase.app"
   ];
+    const FIREBASE_WEB_CONFIG = {
+  apiKey: "AIzaSyBbLZTjpsLqOSrmgrIuye5tcfByE1LUB-w",
+  authDomain: "sdmutu-e5f46.firebaseapp.com",
+  projectId: FIREBASE_PROJECT_ID,
+  appId: "1:236967525934:web:60033be9953923b457a9bf"
+};
 
   // =========================================================================
   // 1. AVATAR STUDIO SD MUTU
@@ -919,11 +926,13 @@
   }
 
   function updateSpecialBlockMesh(x, y, z, id) {
-    const key = `${x},${y},${z}`;
-    if (specialMeshes.has(key)) {
-      scene.remove(specialMeshes.get(key));
-      specialMeshes.delete(key);
-    }
+  const key = `${x},${y},${z}`;
+  if (specialMeshes.has(key)) {
+    const old = specialMeshes.get(key);
+    scene.remove(old); disposeTree(old);
+    specialMeshes.delete(key);
+  }
+  // ...sisa fungsi tetap seperti sebelumnya...
     if (id !== B.DOOR_CLOSED && id !== B.DOOR_OPEN && id !== B.SIGN) return;
 
     const grp = new THREE.Group();
@@ -1006,7 +1015,28 @@
     if(!ch)return;
     const lx=((x%CHUNK_W)+CHUNK_W)%CHUNK_W,lz=((z%CHUNK_W)+CHUNK_W)%CHUNK_W;
     ch.data[(y*CHUNK_W+lz)*CHUNK_W+lx]=id;
-    updateTorchLight(x,y,z,id===B.TORCH_BLOCK);
+    
+    const TORCH_POOL = 4;
+const torchPool = [];
+for (let i = 0; i < TORCH_POOL; i++) {
+  const l = new THREE.PointLight(0xffb74d, 0, 13);
+  scene.add(l); torchPool.push(l);
+}
+function updateTorchLight(x, y, z, add) {
+  const k = `${x},${y},${z}`;
+  if (add) torchLights.set(k, [x + 0.5, y + 0.5, z + 0.5]);
+  else torchLights.delete(k);
+}
+function refreshTorchPool() {
+  const arr = [...torchLights.values()]
+    .map(p => [(p[0] - player.x) ** 2 + (p[1] - player.y) ** 2 + (p[2] - player.z) ** 2, p])
+    .sort((a, b) => a[0] - b[0]);
+  torchPool.forEach((l, i) => {
+    if (arr[i]) { l.position.set(...arr[i][1]); l.intensity = 1.1; }
+    else l.intensity = 0;
+  });
+}
+    
     updateSpecialBlockMesh(x,y,z,id);
     // Update door neighbor above/below
     const up=getBlock(x,y+1,z), dn=getBlock(x,y-1,z);
@@ -1034,62 +1064,95 @@
   ];
   const UV_ORD=[[0,1],[1,1],[1,0],[0,0]];
 
-  function rebuildChunkMesh(chunk){
-    if(chunk.opaqueMesh){scene.remove(chunk.opaqueMesh);chunk.opaqueMesh.geometry.dispose();chunk.opaqueMesh=null;}
-    if(chunk.transMesh){scene.remove(chunk.transMesh);chunk.transMesh.geometry.dispose();chunk.transMesh=null;}
-    const oP=[],oN=[],oU=[],oC=[],oI=[],tP=[],tN=[],tU=[],tC=[],tI=[],x0=chunk.cx*CHUNK_W,z0=chunk.cz*CHUNK_W;
+function rebuildChunkMesh(chunk) {
+  if (chunk.opaqueMesh) { scene.remove(chunk.opaqueMesh); chunk.opaqueMesh.geometry.dispose(); chunk.opaqueMesh = null; }
+  if (chunk.transMesh) { scene.remove(chunk.transMesh); chunk.transMesh.geometry.dispose(); chunk.transMesh = null; }
 
-    for(let y=0;y<CHUNK_H;y++)for(let lz=0;lz<CHUNK_W;lz++)for(let lx=0;lx<CHUNK_W;lx++){
-      const id=chunk.data[(y*CHUNK_W+lz)*CHUNK_W+lx]; if(id===B.AIR)continue;
-      const def=BLOCK_DEFS[id]; if(!def)continue;
-      const wx=x0+lx, wz=z0+lz;
-      if(def.special){ updateSpecialBlockMesh(wx,y,wz,id); continue; }
+  // Salin chunk + 1 blok di sekelilingnya sekali saja
+  const W = CHUNK_W + 2, ox = chunk.cx * CHUNK_W - 1, oz = chunk.cz * CHUNK_W - 1;
+  const PAD = new Uint8Array(W * CHUNK_H * W);
+  for (let y = 0; y < CHUNK_H; y++)
+    for (let pz = 0; pz < W; pz++)
+      for (let px = 0; px < W; px++)
+        PAD[(y * W + pz) * W + px] = getBlock(ox + px, y, oz + pz);
 
-      const isT=def.trans;
-      for(let f=0;f<6;f++){
-        const fc=FACES[f], nx=wx+fc.dir[0], ny=y+fc.dir[1], nz=wz+fc.dir[2];
-        const nb=getBlock(nx,ny,nz), nbDef=BLOCK_DEFS[nb];
-        if(nb!==B.AIR && nbDef && !nbDef.trans) continue;
-        if(isT && nb===id) continue;
+  const at = (wx, wy, wz) => {
+    if (wy < 0) return B.BEDROCK;
+    if (wy >= CHUNK_H) return B.AIR;
+    const px = wx - ox, pz = wz - oz;
+    if (px < 0 || px >= W || pz < 0 || pz >= W) return getBlock(wx, wy, wz);
+    return PAD[(wy * W + pz) * W + px];
+  };
+  const opq = (wx, wy, wz) => { const b = at(wx, wy, wz), d = BLOCK_DEFS[b]; return b !== B.AIR && !!d && !d.trans && !d.special; };
 
-        const P=isT?tP:oP, N=isT?tN:oN, U=isT?tU:oU, C=isT?tC:oC, I=isT?tI:oI;
-        const bv=P.length/3, tile=def.tiles[fc.tIdx], tx=(tile%16)/16, ty=Math.floor(tile/16)/16, st=1/16, pd=0.001;
-        const aos=[];
-        const axA=fc.axes[0], axB=fc.axes[1];
+  const oP = [], oN = [], oU = [], oC = [], oI = [], tP = [], tN = [], tU = [], tC = [], tI = [];
+  const x0 = chunk.cx * CHUNK_W, z0 = chunk.cz * CHUNK_W;
 
-        for(let v=0;v<4;v++){
-          const vt=fc.verts[v];
-          P.push(wx+vt[0], y+vt[1], wz+vt[2]);
-          N.push(fc.dir[0], fc.dir[1], fc.dir[2]);
-          U.push(tx+(UV_ORD[v][0]?st-pd:pd), ty+(UV_ORD[v][1]?st-pd:pd));
+  for (let y = 0; y < CHUNK_H; y++)
+    for (let lz = 0; lz < CHUNK_W; lz++)
+      for (let lx = 0; lx < CHUNK_W; lx++) {
+        const id = chunk.data[(y * CHUNK_W + lz) * CHUNK_W + lx];
+        if (id === B.AIR) continue;
+        const def = BLOCK_DEFS[id]; if (!def) continue;
+        const wx = x0 + lx, wz = z0 + lz;
+        if (def.special) { if (!specialMeshes.has(`${wx},${y},${wz}`)) updateSpecialBlockMesh(wx, y, wz, id); continue; }
 
-          // Voxel Ambient Occlusion per-vertex
-          let ao=1.0;
-          if(!def.light && !isT){
-            const da=vt[axA]?1:-1, db=vt[axB]?1:-1;
-            const o1=[nx,ny,nz]; o1[axA]+=da;
-            const o2=[nx,ny,nz]; o2[axB]+=db;
-            const oc=[nx,ny,nz]; oc[axA]+=da; oc[axB]+=db;
-            const s1=isOpaqueForAO(o1[0],o1[1],o1[2])?1:0;
-            const s2=isOpaqueForAO(o2[0],o2[1],o2[2])?1:0;
-            const cr=isOpaqueForAO(oc[0],oc[1],oc[2])?1:0;
-            ao=(s1&&s2)?0.52:(1.0-(s1+s2+cr)*0.14);
+        const isT = def.trans;
+        for (let f = 0; f < 6; f++) {
+          const fc = FACES[f], nx = wx + fc.dir[0], ny = y + fc.dir[1], nz = wz + fc.dir[2];
+          const nb = at(nx, ny, nz), nbDef = BLOCK_DEFS[nb];
+          if (nb !== B.AIR && nbDef && !nbDef.trans) continue;
+          if (isT && nb === id) continue;
+
+          const Pa = isT ? tP : oP, Na = isT ? tN : oN, Ua = isT ? tU : oU, Ca = isT ? tC : oC, Ia = isT ? tI : oI;
+          const bv = Pa.length / 3, tile = def.tiles[fc.tIdx];
+          const tx = (tile % 16) / 16, ty = Math.floor(tile / 16) / 16, st = 1 / 16, pd = 0.001;
+          const aos = [], axA = fc.axes[0], axB = fc.axes[1];
+
+          for (let v = 0; v < 4; v++) {
+            const vt = fc.verts[v];
+            Pa.push(wx + vt[0], y + vt[1], wz + vt[2]);
+            Na.push(fc.dir[0], fc.dir[1], fc.dir[2]);
+            Ua.push(tx + (UV_ORD[v][0] ? st - pd : pd), ty + (UV_ORD[v][1] ? st - pd : pd));
+
+            let ao = 1.0;
+            if (!def.light && !isT) {
+              const da = vt[axA] ? 1 : -1, db = vt[axB] ? 1 : -1;
+              const o1 = [nx, ny, nz]; o1[axA] += da;
+              const o2 = [nx, ny, nz]; o2[axB] += db;
+              const oc = [nx, ny, nz]; oc[axA] += da; oc[axB] += db;
+              const s1 = opq(o1[0], o1[1], o1[2]) ? 1 : 0;
+              const s2 = opq(o2[0], o2[1], o2[2]) ? 1 : 0;
+              const cr = opq(oc[0], oc[1], oc[2]) ? 1 : 0;
+              ao = (s1 && s2) ? 0.52 : (1.0 - (s1 + s2 + cr) * 0.14);
+            }
+            aos.push(ao);
+            const sh = (def.light ? 1.15 : fc.shade) * ao;
+            Ca.push(sh, sh, sh);
           }
-          aos.push(ao);
-          const sh=(def.light?1.15:fc.shade)*ao;
-          C.push(sh,sh,sh);
+          if (aos[0] + aos[2] < aos[1] + aos[3]) Ia.push(bv + 1, bv + 2, bv + 3, bv + 1, bv + 3, bv);
+          else Ia.push(bv, bv + 1, bv + 2, bv, bv + 2, bv + 3);
         }
-        // Flip diagonal jika perlu agar gradasi AO halus tanpa garis patah
-        if(aos[0]+aos[2] < aos[1]+aos[3]) I.push(bv+1,bv+2,bv+3, bv+1,bv+3,bv);
-        else I.push(bv,bv+1,bv+2, bv,bv+2,bv+3);
       }
-    }
-    const mk=(P,N,U,C,I,M)=>{if(!I.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(new THREE.Uint32BufferAttribute(I,1));const m=new THREE.Mesh(g,M);scene.add(m);return m;};
-    chunk.opaqueMesh=mk(oP,oN,oU,oC,oI,opaqueMat); chunk.transMesh=mk(tP,tN,tU,tC,tI,transMat);
-  }
 
+  const mk = (P, N, U, C, I, M) => {
+    if (!I.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setIndex(new THREE.Uint32BufferAttribute(I, 1));
+    const m = new THREE.Mesh(g, M); scene.add(m); return m;
+  };
+  chunk.opaqueMesh = mk(oP, oN, oU, oC, oI, opaqueMat);
+  chunk.transMesh = mk(tP, tN, tU, tC, tI, transMat);
+}
+  const IS_TOUCH_DEVICE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const PIXEL_MAX = IS_TOUCH_DEVICE ? 1.5 : 2;
+let pixelCur = Math.min(window.devicePixelRatio || 1, PIXEL_MAX);
   const canvas=document.getElementById('gameCanvas'), renderer=new THREE.WebGLRenderer({canvas,antialias:false});
-  renderer.setSize(window.innerWidth,window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight); renderer.setPixelRatio(pixelCur);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.94; // Mencegah silau / overexposed!
 
@@ -1261,31 +1324,266 @@
             const o=remotePlayers.get(k);
             if(o.cfgStr!==cfgStr){scene.remove(o.mesh);o.mesh=createSDMutuAvatarMesh(cfg,true,0.88);o.mesh.position.set(rp.x,rp.y,rp.z);scene.add(o.mesh);o.cfgStr=cfgStr;}
             o.tx=rp.x;o.ty=rp.y;o.tz=rp.z;o.tyaw=rp.yaw||0;o.pose=rp.pose||'idle';
-          }
-        }
-        remotePlayers.forEach((o,k)=>{if(!active.has(k)){scene.remove(o.mesh);remotePlayers.delete(k);}});
+
+// ====== FIREBASE MULTIPLAYER (v4: Anonymous Auth + listener per anak) ======
+const TS = () => (typeof firebase !== 'undefined' && firebase.database)
+  ? firebase.database.ServerValue.TIMESTAMP : Date.now();
+let myUid = null, fbDb = null, fbReady = false;
+const remotePlayers = new Map();
+let lastNet = { x: NaN, y: NaN, z: NaN, yaw: NaN, pose: '', t: 0, sent: false };
+let netAvatarHash = '';
+const r2 = v => Math.round(v * 100) / 100;
+
+function avatarHash() {
+  const s = JSON.stringify(avatarCfg); let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+function compactAvatar() {
+  const o = {};
+  for (const k in avatarCfg) {
+    if (k === 'name') continue;
+    const v = avatarCfg[k];
+    if (typeof v === 'string') o[k] = v.slice(0, 20);
+    else if (typeof v === 'number' || typeof v === 'boolean') o[k] = v;
+  }
+  return o;
+}
+
+async function initFirebaseMultiplayer() {
+  const sb = document.getElementById('syncBadge'), sub = document.getElementById('syncStatusSub');
+  const setBadge = (t, c) => { sb.textContent = t; sb.className = 'badge' + (c ? ' ' + c : ''); };
+  if (typeof firebase === 'undefined' || !firebase.auth) { setBadge('Offline', 'red'); return; }
+
+  let url = FIREBASE_DB_CANDIDATES[0];
+  for (const u of FIREBASE_DB_CANDIDATES) {
+    try { const r = await fetch(u + '/.json?shallow=true'); if (r.status === 200 || r.status === 401) { url = u; break; } } catch (e) {}
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp({ ...FIREBASE_WEB_CONFIG, databaseURL: url });
+    await firebase.auth().signInAnonymously();
+    myUid = firebase.auth().currentUser.uid;
+    fbDb = firebase.database();
+
+    fbDb.ref('.info/connected').on('value', snap => {
+      if (snap.val() === true) {
+        fbReady = true; lastNet.sent = false;
+        setBadge('Live Mabar', '');
+        sub.textContent = 'Terhubung ke server sekolah';
+        fbDb.ref('sdmutu3d/players/' + myUid).onDisconnect().remove();
+        if (gameStarted) pushPlayerStateToFirebase(true);
+      } else { fbReady = false; setBadge('Menghubungkan', 'gold'); }
+    });
+
+    attachListeners(setBadge);
+    setInterval(() => pushPlayerStateToFirebase(false), 100);
+  } catch (e) {
+    console.warn('Firebase:', e);
+    const authErr = String(e && e.code || '').startsWith('auth/');
+    setBadge(authErr ? 'Auth Off' : 'Offline', 'red');
+    sub.textContent = authErr ? 'Aktifkan Anonymous Sign-in di Firebase Console' : 'Mode offline';
+  }
+}
+
+function attachListeners(setBadge) {
+  const onErr = err => {
+    console.warn(err);
+    setBadge('Rules Terkunci!', 'red');
+    showToast('⚠️ Periksa Firebase Rules & Anonymous Sign-in');
+  };
+  const parseKey = key => {
+    const p = key.split('_').map(Number);
+    return (p.length === 3 && p.every(Number.isInteger)) ? p : null;
+  };
+
+  const bRef = fbDb.ref('sdmutu3d/blocks');
+  const onBlk = s => {
+    const v = s.val(), p = parseKey(s.key);
+    if (!p || !v || typeof v.id !== 'number') return;
+    setBlock(p[0], p[1], p[2], v.id, false, typeof v.text === 'string' ? v.text : null);
+  };
+  bRef.on('child_added', onBlk, onErr);
+  bRef.on('child_changed', onBlk, onErr);
+  bRef.on('child_removed', s => {
+    const p = parseKey(s.key);
+    if (p) setBlock(p[0], p[1], p[2], B.AIR, false);
+  }, onErr);
+
+  const pRef = fbDb.ref('sdmutu3d/players');
+  pRef.on('child_added', s => upsertRemote(s.key, s.val()), onErr);
+  pRef.on('child_changed', s => upsertRemote(s.key, s.val()), onErr);
+  pRef.on('child_removed', s => removeRemote(s.key), onErr);
+
+  let chatReady = false;
+  const cRef = fbDb.ref('sdmutu3d/chat').limitToLast(8);
+  cRef.once('value', () => { chatReady = true; });
+  cRef.on('child_added', s => {
+    const c = s.val();
+    if (chatReady && c && c.text) addChat(`${c.name}: ${c.text}`);
+  }, onErr);
+}
+
+function upsertRemote(key, rp) {
+  if (!rp || key === myUid) return;
+  let o = remotePlayers.get(key);
+  if (!o) {
+    if (!rp.avatar) return;                       // tunggu sampai data avatar datang
+    o = { mesh: null, av: '', name: '', tx: rp.x, ty: rp.y, tz: rp.z, tyaw: rp.yaw || 0, pose: 'idle', walkPhase: 0 };
+    remotePlayers.set(key, o);
+    addChat(`🟢 ${rp.name || 'Teman'} bergabung ke pulau`, '#34d399');
+  }
+  // Bangun ulang mesh hanya saat avatar berubah (hash), bukan setiap update posisi
+  if (rp.av && rp.av !== o.av && rp.avatar) {
+    if (o.mesh) { scene.remove(o.mesh); disposeTree(o.mesh); }
+    o.av = rp.av; o.name = rp.name || 'Teman';
+    o.mesh = createSDMutuAvatarMesh({ ...avatarCfg, ...rp.avatar, name: o.name }, true, 0.88);
+    o.mesh.position.set(rp.x || 0, rp.y || 23, rp.z || 24);
+    scene.add(o.mesh);
+  }
+  o.tx = rp.x; o.ty = rp.y; o.tz = rp.z; o.tyaw = rp.yaw || 0; o.pose = rp.pose || 'idle';
+}
+
+function removeRemote(key) {
+  const o = remotePlayers.get(key);
+  if (!o) return;
+  if (o.mesh) { scene.remove(o.mesh); disposeTree(o.mesh); }
+  remotePlayers.delete(key);
+  addChat(`⚪ ${o.name || 'Teman'} keluar`, '#94a3b8');
+}
+
+function disposeTree(obj) {
+  obj.traverse(c => {
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) {
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach(m => {
+        if (m.map) m.map.dispose();
+        m.dispose();
       });
+    }
+  });
+}
 
-      let chatInit=false; const cRef=fbDb.ref('sdmutu3d/chat').limitToLast(8);
-      cRef.once('value',()=>{chatInit=true;});
-      cRef.on('child_added',s=>{const c=s.val();if(c&&c.text&&(chatInit||(Date.now()-(c.ts||0)<60000)))addChat(`${c.name}: ${c.text}`);});
-      setInterval(()=>pushPlayerStateToFirebase(false),85);
-    }catch(e){sb.textContent='Offline';sb.className='badge red';}
-  }
-  function pushPlayerStateToFirebase(force){
-    if(!fbDb||!fbReady||!gameStarted)return;
-    const now=Date.now(), pose=POSES[currentPoseIdx].id;
-    const moved=Math.hypot(player.x-lastSentX,player.y-lastSentY,player.z-lastSentZ)>0.03||Math.abs(player.yaw-lastSentYaw)>0.03||pose!==lastSentPose;
-    if(!force&&!moved&&(now-lastSentTs<4000))return;
-    lastSentX=player.x;lastSentY=player.y;lastSentZ=player.z;lastSentYaw=player.yaw;lastSentPose=pose;lastSentTs=now;
-    fbDb.ref('sdmutu3d/players/'+myPlayerKey()).set({name:avatarCfg.name,x:Number(player.x.toFixed(2)),y:Number(player.y.toFixed(2)),z:Number(player.z.toFixed(2)),yaw:Number(player.yaw.toFixed(2)),pose,avatar:avatarCfg,ts:now});
-  }
-  function sendBlockToFirebase(x,y,z,id,text){if(!fbDb)return;const payload={id,by:avatarCfg.name,ts:Date.now()};if(text)payload.text=text;fbDb.ref(`sdmutu3d/blocks/${x}_${y}_${z}`).set(payload);}
-  function sendChatToFirebase(txt){if(fbDb&&fbReady)fbDb.ref('sdmutu3d/chat').push({name:avatarCfg.name,text:txt.slice(0,120),ts:Date.now()});else addChat(`${avatarCfg.name}: ${txt}`);}
-  function resetFirebaseWorld(){if(!confirm('Hapus semua bangunan tambahan di server?'))return;if(fbDb)fbDb.ref('sdmutu3d/blocks').remove().then(()=>location.reload());else location.reload();}
-  function exportWorldJSON(){const b=new Blob([JSON.stringify({avatarCfg,mods:Array.from(modifiedBlocks.entries()),signs:Array.from(signTexts.entries())})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sdmutu3d-backup.json';a.click();}
-  function importWorldJSON(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const sMap=new Map(d.signs||[]);if(Array.isArray(d.mods)){d.mods.forEach(([k,v])=>{const[x,y,z]=k.split(',').map(Number);setBlock(x,y,z,v,true,sMap.get(k)||null);});showToast('✅ Backup JSON dimuat!');}}catch(err){}};r.readAsText(f);}
+// Kirim posisi maks. 10x per detik; avatar hanya dikirim saat berubah
+function pushPlayerStateToFirebase(force) {
+  if (!fbDb || !fbReady || !myUid || !gameStarted) return;
+  const now = performance.now(), pose = POSES[currentPoseIdx].id;
+  const moved = Math.abs(player.x - lastNet.x) > 0.04 || Math.abs(player.y - lastNet.y) > 0.04 ||
+                Math.abs(player.z - lastNet.z) > 0.04 || Math.abs(player.yaw - lastNet.yaw) > 0.05 || pose !== lastNet.pose;
+  if (!force && (!moved || now - lastNet.t < 100)) return;
 
+  const ref = fbDb.ref('sdmutu3d/players/' + myUid);
+  const h = avatarHash(), avatarChanged = h !== netAvatarHash;
+  const base = { name: avatarCfg.name.slice(0, 18), x: r2(player.x), y: r2(player.y), z: r2(player.z), yaw: r2(player.yaw), pose, ts: TS() };
+
+  if (!lastNet.sent) {                           // pertama kali: set penuh (wajib untuk aturan)
+    ref.set({ ...base, av: h, avatar: compactAvatar() }).catch(() => {});
+    netAvatarHash = h;
+  } else if (avatarChanged) {
+    ref.update({ ...base, av: h, avatar: compactAvatar() }).catch(() => {});
+    netAvatarHash = h;
+  } else {
+    ref.update(base).catch(() => {});
+  }
+  lastNet = { x: player.x, y: player.y, z: player.z, yaw: player.yaw, pose, t: now, sent: true };
+}
+
+function sendBlockToFirebase(x, y, z, id, text) {
+  if (!fbDb || !fbReady) return;
+  const ref = fbDb.ref(`sdmutu3d/blocks/${x}_${y}_${z}`);
+  if (id === B.AIR) { ref.remove().catch(() => {}); return; }
+  const p = { id, by: avatarCfg.name.slice(0, 18), ts: TS() };
+  if (text) p.text = String(text).slice(0, 60);
+  ref.set(p).catch(() => {});
+}
+
+function sendChatToFirebase(txt) {
+  const t = String(txt).trim().slice(0, 120);
+  if (!t) return;
+  if (fbDb && fbReady && myUid) fbDb.ref('sdmutu3d/chat').push({ name: avatarCfg.name.slice(0, 18), text: t, ts: TS() }).catch(() => {});
+  else addChat(`${avatarCfg.name}: ${t}`);
+}
+
+// Reset server dihapus dari game agar siswa tidak bisa menghapus dunia. Lakukan dari Firebase Console.
+function resetFirebaseWorld() {
+  showToast('Reset server hanya bisa dilakukan admin dari Firebase Console');
+}
+
+// ====== BACKUP JSON (aman: divalidasi, dibatasi, dikirim sekali per batch) ======
+const IMPORT_MAX = 20000;
+const BLOCK_KEY_RE = /^(-?\d{1,4}),(\d{1,3}),(-?\d{1,4})$/;
+
+function exportWorldJSON() {
+  const data = { v: 2, avatarCfg, mods: Array.from(modifiedBlocks.entries()), signs: Array.from(signTexts.entries()) };
+  const b = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'sdmutu3d-backup.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function parseBackup(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { throw new Error('File bukan JSON yang valid'); }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.mods)) throw new Error('Format backup tidak dikenali');
+  if (d.mods.length > IMPORT_MAX) throw new Error(`Terlalu banyak blok (maks ${IMPORT_MAX})`);
+  const valid = new Set(Object.keys(BLOCK_DEFS).map(Number));
+  const mods = [];
+  for (const e of d.mods) {
+    if (!Array.isArray(e) || e.length !== 2) continue;
+    const [k, v] = e;
+    if (typeof k !== 'string' || !BLOCK_KEY_RE.test(k)) continue;
+    const [x, y, z] = k.split(',').map(Number);
+    if (y < 1 || y >= CHUNK_H - 1 || Math.abs(x) > 200 || Math.abs(z) > 200) continue;
+    if (!Number.isInteger(v) || !valid.has(v) || v === B.WATER || v === B.BEDROCK) continue;
+    mods.push([x, y, z, v]);
+  }
+  const signs = new Map();
+  if (Array.isArray(d.signs)) {
+    for (const e of d.signs) {
+      if (Array.isArray(e) && typeof e[0] === 'string' && BLOCK_KEY_RE.test(e[0]) && typeof e[1] === 'string')
+        signs.set(e[0], e[1].slice(0, 60));
+    }
+  }
+  return { mods, signs };
+}
+
+function sendBulkBlocks(obj) {
+  if (!fbDb || !fbReady) { showToast('Offline: backup hanya berlaku di perangkat ini'); return; }
+  const keys = Object.keys(obj), CH = 300;
+  let i = 0;
+  (function next() {
+    if (i >= keys.length) return;
+    const part = {};
+    keys.slice(i, i + CH).forEach(k => part[k] = obj[k]);
+    i += CH;
+    fbDb.ref('sdmutu3d/blocks').update(part).then(() => setTimeout(next, 120)).catch(() => {});
+  })();
+}
+
+function importWorldJSON(e) {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) { showToast('⚠️ File terlalu besar (maks 2 MB)'); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    let parsed;
+    try { parsed = parseBackup(String(r.result)); }
+    catch (err) { showToast('⚠️ ' + err.message); return; }
+    const updates = {};
+    for (const [x, y, z, v] of parsed.mods) {
+      const k = `${x},${y},${z}`, text = parsed.signs.get(k) ?? null;
+      setBlock(x, y, z, v, false, text);
+      updates[`${x}_${y}_${z}`] = v === B.AIR ? null : (text !== null
+        ? { id: v, by: 'Backup', ts: TS(), text }
+        : { id: v, by: 'Backup', ts: TS() });
+    }
+    sendBulkBlocks(updates);
+    showToast(`✅ Backup dimuat: ${parsed.mods.length} blok`);
+  };
+  r.readAsText(f);
+}
+
+            
   // =========================================================================
   // 8. NPC, STARS, INVENTORY & INTERAKSI (PINTU, PLANG, HEWAN)
   // =========================================================================
@@ -1564,6 +1862,22 @@
   spawnCampusLife(); spawnIslandMobs(); loadSchoolSheetAvatars(); initFirebaseMultiplayer();
 
   let prevTime=performance.now();
+  let perfAcc = 0, perfN = 0, perfNext = 0, lastMM = 0, lastTorch = 0;
+function adaptQuality(now, dt) {
+  perfAcc += dt; perfN++;
+  if (now < perfNext) return;
+  perfNext = now + 2000;
+  const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
+  const target = Math.min(window.devicePixelRatio || 1, PIXEL_MAX);
+  let next = pixelCur;
+  if (avg > 0.034 && pixelCur > 0.75) next = Math.max(0.75, pixelCur - 0.25);
+  else if (avg < 0.02 && pixelCur < target) next = Math.min(target, pixelCur + 0.25);
+  if (next !== pixelCur) {
+    pixelCur = next;
+    renderer.setPixelRatio(pixelCur);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+}
   function animate(){
     requestAnimationFrame(animate);
     const now=performance.now(), dt=Math.min(0.05,(now-prevTime)/1000); prevTime=now;
@@ -1577,7 +1891,9 @@
     }
 
     if(isActiveGameplay()){updatePhysics(dt);if(mouseMining&&gameMode==='survival')attemptBreakBlock(dt);}
-    streamChunksAroundPlayer(); updateSky(dt); updateMobs(dt, now); drawMinimap();
+    streamChunksAroundPlayer(); updateSky(dt); updateMobs(dt, now); if (now - lastMM > 200) { drawMinimap(); lastMM = now; }
+if (now - lastTorch > 500) { refreshTorchPool(); lastTorch = now; }
+adaptQuality(now, dt);
 
     // Update break particles
     for(let i=particles.length-1; i>=0; i--){
