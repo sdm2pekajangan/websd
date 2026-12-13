@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MutuRPG - Open World Adventure SD Mutu</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { overflow: hidden; background: #0f172a; color: #f8fafc; }
+    #game-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    #hurt-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 19; opacity: 0; box-shadow: inset 0 0 90px 30px rgba(220, 38, 38, 0.75); transition: opacity 0.15s ease; }
+
+    /* Pembuatan Karakter */
+    #char-creator { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: flex-start; padding: 20px; background: linear-gradient(90deg, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.58) 44%, rgba(15,23,42,0.06) 100%); }
+    #char-creator.hidden { display: none; }
+    .cc-panel { pointer-events: auto; width: 410px; max-width: 94vw; max-height: 92vh; overflow-y: auto; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(16px); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 20px; padding: 20px; box-shadow: 0 24px 50px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 12px; }
+    .cc-header { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(148,163,184,0.2); padding-bottom: 10px; }
+    .cc-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #15803d, #ca8a04); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #fef08a; }
+    .cc-title { font-size: 19px; font-weight: 900; color: #fff; }
+    .cc-sub { font-size: 11.5px; color: #94a3b8; }
+    .cc-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8; margin-bottom: 4px; display: block; }
+    .cc-input { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1.5px solid #334155; background: #1e293b; color: #fff; font-size: 14px; font-weight: 700; outline: none; }
+    .cc-input:focus { border-color: #38bdf8; }
+    .role-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .role-card { border: 2px solid #334155; background: rgba(30, 41, 59, 0.85); border-radius: 12px; padding: 9px 6px; text-align: center; cursor: pointer; transition: all 0.15s; }
+    .role-card:hover { border-color: #64748b; transform: translateY(-2px); }
+    .role-card.active { border-color: #facc15; background: rgba(202, 138, 4, 0.18); box-shadow: 0 0 16px rgba(250, 204, 21, 0.25); }
+    .role-ico { font-size: 22px; margin-bottom: 3px; }
+    .role-name { font-size: 12.5px; font-weight: 800; color: #fff; }
+    .role-wpn { font-size: 10px; color: #cbd5e1; }
+    .role-desc { font-size: 11.5px; color: #cbd5e1; background: rgba(30,41,59,0.7); padding: 8px 10px; border-radius: 10px; border-left: 3px solid #facc15; line-height: 1.38; margin-top: 7px; }
+    .cc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cc-select { width: 100%; padding: 8px 9px; border-radius: 9px; border: 1.5px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12px; font-weight: 600; outline: none; }
+    .swatch-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .swatch { width: 25px; height: 25px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #38bdf8; }
+    .btn-start { border: none; border-radius: 12px; padding: 12px; font-size: 14.5px; font-weight: 900; background: linear-gradient(135deg, #2563eb, #16a34a); color: #fff; cursor: pointer; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4); }
+    .cc-hint-right { position: fixed; right: 24px; bottom: 24px; background: rgba(15,23,42,0.78); backdrop-filter: blur(8px); padding: 9px 15px; border-radius: 999px; font-size: 12px; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.14); }
+
+    /* HUD */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
+    #hud.active { display: block; }
+    .hud-box { pointer-events: auto; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 14px; color: #f8fafc; box-shadow: 0 8px 24px rgba(0,0,0,0.32); }
+    #player-stats { position: fixed; top: 14px; left: 14px; padding: 11px 13px; width: 280px; display: flex; flex-direction: column; gap: 6px; }
+    .ps-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .ps-name { font-size: 14px; font-weight: 800; color: #fff; }
+    .ps-title { font-size: 10px; font-weight: 800; color: #fde047; }
+    .ps-lv { background: linear-gradient(135deg, #ca8a04, #eab308); color: #0f172a; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; }
+    .bar-wrap { position: relative; height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); }
+    .bar-fill { height: 100%; transition: width 0.2s ease; }
+    .bar-hp { background: linear-gradient(90deg, #dc2626, #ef4444); }
+    .bar-mp { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .bar-xp { background: linear-gradient(90deg, #7c3aed, #a855f7); height: 9px; }
+    .bar-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+    .ps-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; font-weight: 700; }
+    .buff-row { display: flex; gap: 5px; flex-wrap: wrap; font-size: 10px; font-weight: 800; }
+    .buff-pill { background: rgba(234, 179, 8, 0.22); border: 1px solid #eab308; color: #fef08a; padding: 2px 7px; border-radius: 999px; }
+    #zone-banner { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    #boss-bar-wrap { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); width: 380px; max-width: 90vw; padding: 8px 14px; display: none; flex-direction: column; gap: 4px; }
+    #boss-bar-wrap.active { display: flex; }
+    .boss-name { font-size: 12px; font-weight: 900; color: #fca5a5; text-align: center; }
+    #top-right { position: fixed; top: 14px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    #minimap-box { padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    #minimap { width: 136px; height: 136px; border-radius: 50%; border: 2px solid #475569; background: #0f172a; }
+    .mm-coords { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+    #quest-box { padding: 10px 12px; width: 230px; font-size: 11.5px; }
+    .q-title { font-weight: 800; color: #facc15; margin-bottom: 4px; }
+    .q-desc { color: #e2e8f0; line-height: 1.35; }
+    #crosshair { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 14px; height: 14px; pointer-events: none; }
+    #crosshair::before, #crosshair::after { content: ''; position: absolute; background: rgba(255,255,255,0.85); box-shadow: 0 0 3px #000; }
+    #crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+    #crosshair::after { top: 6px; left: 0; height: 2px; width: 14px; }
+    #interact-prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); background: rgba(15,23,42,0.9); border: 1px solid #facc15; color: #fef08a; padding: 7px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 800; display: none; }
+    #bottom-hud { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 96vw; }
+    #hotbar { padding: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .hb-slot { width: 60px; height: 54px; border-radius: 10px; background: rgba(30,41,59,0.9); border: 2px solid #334155; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden; }
+    .hb-slot.active { border-color: #facc15; background: rgba(202, 138, 4, 0.22); }
+    .hb-slot.locked { opacity: 0.45; }
+    .hb-key { position: absolute; top: 3px; left: 5px; font-size: 9px; font-weight: 900; color: #94a3b8; }
+    .hb-qty { position: absolute; bottom: 2px; right: 5px; font-size: 10px; font-weight: 900; color: #38bdf8; }
+    .hb-ico { font-size: 19px; }
+    .hb-lbl { font-size: 9px; font-weight: 700; color: #cbd5e1; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cd-mask { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.78); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #facc15; }
+    .menu-strip { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+    .hud-btn { pointer-events: auto; border: 1px solid rgba(148,163,184,0.28); background: rgba(15,23,42,0.85); color: #f8fafc; padding: 7px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .hud-btn:hover { background: #1e293b; border-color: #38bdf8; }
+    .hud-btn.gold { background: rgba(161, 98, 7, 0.85); border-color: #facc15; color: #fef9c3; }
+    .hud-btn.purple { background: rgba(109, 40, 217, 0.85); border-color: #c084fc; }
+    .hud-btn.danger { background: rgba(153, 27, 27, 0.85); border-color: #f87171; }
+    .pt-dot { background: #ef4444; color: #fff; font-size: 9.5px; padding: 1px 5px; border-radius: 999px; font-weight: 900; }
+
+    #float-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 22; }
+    .float-dmg { position: fixed; font-weight: 900; font-size: 16px; text-shadow: 0 2px 4px #000; animation: floatUp 0.85s ease-out forwards; pointer-events: none; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); } 30% { transform: translate(-50%, -18px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -48px) scale(0.95); } }
+    #toast-area { position: fixed; bottom: 152px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 35; }
+    .toast { background: rgba(15, 23, 42, 0.92); border: 1px solid #38bdf8; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: fadeToast 2.8s ease forwards; }
+    @keyframes fadeToast { 0% { opacity: 0; transform: translateY(10px); } 12%, 82% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
+
+    /* Modals */
+    #modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.74); backdrop-filter: blur(6px); z-index: 45; display: none; align-items: center; justify-content: center; padding: 16px; }
+    #modal-backdrop.active { display: flex; }
+    .modal-card { width: 750px; max-width: 96vw; max-height: 86vh; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 20px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 14px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+    .modal-title { font-size: 18px; font-weight: 900; color: #fff; }
+    .modal-close { border: none; background: #1e293b; color: #cbd5e1; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
+    .rpg-card { background: #1e293b; border: 1.5px solid #334155; border-radius: 13px; padding: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .rpg-card.equipped { border-color: #22c55e; background: rgba(21, 128, 61, 0.16); }
+    .rpg-card.locked { opacity: 0.75; border-color: #7f1d1d; }
+    .rc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .rc-name { font-size: 13px; font-weight: 800; color: #f8fafc; }
+    .tier-badge { font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; }
+    .tier-basic { background: #475569; color: #f8fafc; } .tier-uncommon { background: #15803d; color: #dcfce7; } .tier-rare { background: #0369a1; color: #e0f2fe; } .tier-legend { background: #b45309; color: #fef08a; }
+    .rc-stat { font-size: 11px; color: #94a3b8; line-height: 1.38; }
+    .rc-btn { margin-top: auto; border: none; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; background: #2563eb; color: #fff; }
+    .rc-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+    .rc-btn.craft { background: #d97706; } .rc-btn.sell { background: #0f766e; } .rc-btn.upgrade { background: #7c3aed; }
+    .mat-bar { display: flex; flex-wrap: wrap; gap: 8px; background: #1e293b; padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+    .mat-chip { background: #0f172a; padding: 4px 10px; border-radius: 999px; border: 1px solid #334155; display: inline-flex; align-items: center; gap: 6px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 11px 14px; border-radius: 12px; border: 1px solid #334155; }
+    table.lb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .lb-table th, .lb-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #1e293b; }
+    .lb-table th { color: #94a3b8; font-size: 11px; text-transform: uppercase; }
+    .lb-me { background: rgba(37, 99, 235, 0.22); font-weight: 800; }
+
+    #touch-controls { position: fixed; inset: 0; pointer-events: none; z-index: 24; display: none; }
+    
+    .touch-pad { position: fixed; left: 16px; bottom: 145px; display: grid; gap: 5px; justify-items: center; pointer-events: auto; }
+    .touch-pad div { display: flex; gap: 5px; }
+    .t-btn { width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: rgba(15,23,42,0.68); color: #fff; font-size: 18px; font-weight: 900; touch-action: none; }
+    .touch-actions { position: fixed; right: 16px; bottom: 145px; display: flex; flex-direction: column; gap: 7px; pointer-events: auto; }
+    .t-act { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: rgba(220, 38, 38, 0.82); color: #fff; font-weight: 900; font-size: 12px; }
+    .t-act.skill { background: rgba(37, 99, 235, 0.85); } .t-act.ult { background: rgba(124, 58, 237, 0.88); } .t-act.dash { background: rgba(15, 118, 110, 0.88); } .t-act.use { background: rgba(202, 138, 4, 0.9); }
+
+    #game-canvas, canvas { touch-action: none; }
+    html { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+    #joy, #btn-menu, #menu-close { display: none; }
+    body.touch #touch-controls.active { display: block; }
+    body.touch #joy { display: block; position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: rgba(15,23,42,.45); border: 2px solid rgba(255,255,255,.3); pointer-events: auto; touch-action: none; }
+    #joy-knob { position: absolute; left: 34px; top: 34px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.75); pointer-events: none; }
+    body.touch .touch-actions { display: block; right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); pointer-events: none; }
+    body.touch .t-act { position: fixed; width: 58px; height: 58px; padding: 0; border-radius: 50%; font-size: 10px; pointer-events: auto; touch-action: none; margin: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
+    body.touch #t-atk { right: 14px; bottom: 20px; width: 76px; height: 76px; font-size: 12px; }
+    body.touch #t-skl { right: 100px; bottom: 14px; }
+    body.touch #t-ult { right: 90px; bottom: 80px; }
+    body.touch #t-dash { right: 14px; bottom: 108px; }
+    body.touch #t-jump { right: 82px; bottom: 146px; background: rgba(22,163,74,.9); }
+    body.touch #t-use { right: 14px; bottom: 214px; width: 108px; height: 44px; border-radius: 999px; }
+    body.touch #quest-box, body.touch .hb-key, body.touch #interact-prompt { display: none !important; }
+    body.touch #player-stats { width: 196px; top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); padding: 8px; }
+    body.touch #top-right { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
+    body.touch #minimap { width: 82px; height: 82px; }
+    body.touch #minimap-box { padding: 5px; }
+    body.touch #mm-coords { display: none; }
+    body.touch #toast-area { bottom: 250px; width: 80vw; }
+    body.touch #bottom-hud { left: auto; right: calc(8px + env(safe-area-inset-right)); bottom: auto; top: calc(112px + env(safe-area-inset-top)); transform: none; }
+    body.touch #hotbar { flex-direction: column; padding: 4px; }
+    body.touch .hb-slot { width: 48px; height: 46px; }
+    body.touch .hb-slot[data-slot="0"], body.touch .hb-slot[data-slot="skl"], body.touch .hb-slot[data-slot="ult"], body.touch .hb-slot[data-slot="dash"] { display: none; }
+    body.touch #btn-menu { display: block; width: 48px; height: 46px; font-size: 22px; }
+    body.touch .menu-strip { display: none; position: fixed; inset: 0; z-index: 30; pointer-events: auto; background: rgba(2,6,23,.92); padding: 20px; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 10px; justify-content: center; align-content: safe center; overflow-y: auto; }
+    body.touch.menu-open .menu-strip { display: grid; }
+    body.touch .menu-strip .hud-btn { min-height: 52px; font-size: 13px; }
+    body.touch #menu-close { display: block; grid-column: 1 / -1; }
+    /* tata letak landscape */
+    #rotate { display: none; }
+    @media (orientation: portrait) { body.touch.playing #rotate { display: flex; position: fixed; inset: 0; z-index: 100; background: #0f172a; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-weight: 800; text-align: center; padding: 24px; } }
+    body.touch #zone-banner { top: calc(8px + env(safe-area-inset-top)); font-size: 10px; padding: 5px 10px; max-width: 34vw; }
+    body.touch #bottom-hud { top: auto; right: auto; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); }
+    body.touch #hotbar { flex-direction: row; flex-wrap: nowrap; gap: 4px; border-radius: 999px; padding: 4px 8px; }
+    body.touch .hb-slot, body.touch #btn-menu, body.touch .quick { width: 42px; height: 42px; border-radius: 50%; flex: none; }
+    body.touch .hb-slot .hb-lbl { display: none; }
+    .quick { display: none; } body.touch .quick { display: block; padding: 0; font-size: 19px; }
+    body.touch #toast-area { bottom: 70px; max-width: 40vw; }
+    body.touch .menu-strip { grid-template-columns: repeat(4, minmax(0, 160px)); }
+    body.touch .t-act { --c1: #f87171; --c2: #991b1b; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-size: 8px; letter-spacing: .5px; text-shadow: 0 1px 3px #000; background: radial-gradient(circle at 35% 28%, var(--c1), var(--c2) 75%); border: 2px solid #fde68a; box-shadow: 0 0 0 3px rgba(15,23,42,.6), 0 4px 14px var(--c2), inset 0 -5px 10px rgba(0,0,0,.35); transition: transform 80ms; }
+    body.touch .t-act::before { content: attr(data-ico); font-size: 22px; }
+    body.touch .t-act::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(rgba(2,6,23,.75) var(--cd, 0%), transparent 0); pointer-events: none; }
+    body.touch .t-act:active { transform: scale(.9); filter: brightness(1.3); }
+    body.touch #t-atk::before { font-size: 32px; }
+    body.touch #t-skl { --c1: #60a5fa; --c2: #1e3a8a; }
+    body.touch #t-ult { --c1: #c084fc; --c2: #581c87; }
+    body.touch #t-dash { --c1: #2dd4bf; --c2: #115e59; }
+    body.touch #t-jump { --c1: #4ade80; --c2: #166534; }
+    body.touch #t-use { --c1: #fbbf24; --c2: #92400e; flex-direction: row; gap: 6px; font-size: 11px; border-radius: 999px; }
+    /* tombol aksi ringkas */
+    body.touch .t-act { width: 46px; height: 46px; font-size: 7px; border-width: 1.5px; box-shadow: 0 0 0 2px rgba(15,23,42,.6), 0 2px 8px var(--c2), inset 0 -3px 7px rgba(0,0,0,.35); }
+    body.touch .t-act::before { font-size: 17px; }
+    body.touch #t-atk { width: 62px; height: 62px; right: 16px; bottom: 18px; }
+    body.touch #t-atk::before { font-size: 26px; }
+    body.touch #t-skl { right: 88px; bottom: 14px; }
+    body.touch #t-ult { right: 76px; bottom: 68px; }
+    body.touch #t-dash { right: 20px; bottom: 90px; }
+    body.touch #t-jump { right: 134px; bottom: 44px; }
+    body.touch #t-use { right: 16px; bottom: 148px; width: 100px; height: 38px; font-size: 10px; }
+    body.touch #joy { width: 108px; height: 108px; }
+    body.touch #joy-knob { left: 31px; top: 31px; width: 42px; height: 42px; }
+  </style>
+  <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="hurt-vignette"></div>
+
+  <div id="char-creator">
+    <div class="cc-panel">
+      <div class="cc-header"><div class="cc-logo">M</div><div><div class="cc-title">MutuRPG</div><div class="cc-sub">Open World • Base Sekolah SD Mutu</div></div></div>
+      <div><label class="cc-label">Nama Petualang</label><input id="cc-name" class="cc-input" type="text" maxlength="18" value="Kesatria Mutu" /></div>
+      <div>
+        <label class="cc-label">Pilih Role &amp; Senjata Basic (Lv. 1)</label>
+        <div class="role-grid">
+          <div class="role-card active" data-role="knight"><div class="role-ico">⚔️</div><div class="role-name">Knight</div><div class="role-wpn">Bawa Sword</div></div>
+          <div class="role-card" data-role="magic"><div class="role-ico">📖</div><div class="role-name">Magic</div><div class="role-wpn">Bawa Kitab</div></div>
+          <div class="role-card" data-role="archer"><div class="role-ico">🏹</div><div class="role-name">Archer</div><div class="role-wpn">Bawa Panahan</div></div>
+        </div>
+        <div class="role-desc" id="cc-role-desc"><strong>Knight (Sword):</strong> Tebasan jarak dekat kuat, skill Tebasan Gelombang (Q) &amp; Ultimate Perisai Surya (F).</div>
+      </div>
+      <div class="cc-row">
+        <div><label class="cc-label">Rambut / Hijab</label><select id="cc-hair" class="cc-select"><option value="pendek">Rambut Pendek</option><option value="jabrik">Rambut Jabrik</option><option value="panjang">Rambut Panjang</option><option value="kuncir">Rambut Kuncir</option><option value="hijab">Hijab SD Mutu</option><option value="hijab_syari">Hijab Syar'i</option></select></div>
+        <div><label class="cc-label">Aksesoris Kepala</label><select id="cc-hat" class="cc-select"><option value="none">Tanpa Topi</option><option value="topi">Topi Sekolah</option><option value="baret">Baret Petualang</option><option value="peci">Peci Hitam</option><option value="mahkota">Mahkota</option></select></div>
+      </div>
+      <div class="cc-row">
+        <div><label class="cc-label">Ekspresi Mata</label><select id="cc-eyes" class="cc-select"><option value="binar">Binar Semangat</option><option value="bulat">Bulat Ramah</option><option value="tekun">Tekun Fokus</option><option value="senang">Senyum Ceria</option></select></div>
+        <div><label class="cc-label">Kacamata</label><select id="cc-glasses" class="cc-select"><option value="none">Tidak Pakai</option><option value="bulat">Kacamata Bulat</option><option value="hitam">Kacamata Hitam</option></select></div>
+      </div>
+      <div class="cc-row">
+        <div><label class="cc-label">Warna Kulit</label><div class="swatch-row" id="cc-skin-swatches"></div></div>
+        <div><label class="cc-label">Warna Seragam</label><div class="swatch-row" id="cc-shirt-swatches"></div></div>
+      </div>
+      <button id="btn-start-game" class="btn-start">Masuk ke Dunia SD Mutu &rarr;</button>
+      <button id="btn-continue-save" class="hud-btn" style="display:none;justify-content:center;">Lanjutkan Petualangan Tersimpan</button>
+    </div>
+    <div class="cc-hint-right">Pratinjau 3D Karakter &amp; Kampus SD Mutu</div>
+  </div>
+
+  <div id="hud">
+    <div id="player-stats" class="hud-box">
+      <div class="ps-top"><div><div class="ps-name" id="hud-name">Pemain</div><div class="ps-title" id="hud-title">🎓 Petualang SD Mutu</div></div><span class="ps-lv" id="hud-lv">Lv. 1</span></div>
+      <div class="bar-wrap"><div class="bar-fill bar-hp" id="bar-hp" style="width:100%"></div><div class="bar-txt" id="txt-hp">140 / 140 HP</div></div>
+      <div class="bar-wrap"><div class="bar-fill bar-mp" id="bar-mp" style="width:100%"></div><div class="bar-txt" id="txt-mp">80 / 80 MP</div></div>
+      <div class="bar-wrap" style="height:10px;"><div class="bar-fill bar-xp" id="bar-xp" style="width:0%"></div><div class="bar-txt" id="txt-xp" style="font-size:8px;">0 / 100 XP</div></div>
+      <div class="ps-meta"><span id="hud-role">⚔️ Knight</span><span id="hud-gold">🪙 60 Gold</span></div>
+      <div class="buff-row" id="hud-buffs"></div>
+    </div>
+    <div id="zone-banner" class="hud-box">🏫 Zona Aman: Sekolah SD Mutu</div>
+    <div id="boss-bar-wrap" class="hud-box"><div class="boss-name" id="boss-name">BOSS DUNGEON</div><div class="bar-wrap"><div class="bar-fill bar-hp" id="boss-hp" style="width:100%"></div><div class="bar-txt" id="boss-hp-txt">500 / 500</div></div></div>
+    <div id="top-right">
+      <div id="minimap-box" class="hud-box"><canvas id="minimap" width="136" height="136"></canvas><div class="mm-coords" id="mm-coords">X: 0, Z: 22</div></div>
+      <div id="quest-box" class="hud-box"><div class="q-title">📜 Misi Aktif</div><div class="q-desc" id="q-desc">Temui Pak Fatur atau masuk ruang kelas di sebelah barat!</div></div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="interact-prompt">[E] Interaksi</div>
+    <div id="bottom-hud">
+      <div id="hotbar" class="hud-box">
+        <div class="hb-slot active" data-slot="0"><span class="hb-key">LMB</span><span class="hb-ico" id="hb-wpn-ico">⚔️</span><span class="hb-lbl" id="hb-wpn-lbl">Pedang</span></div>
+        <div class="hb-slot" data-slot="skl"><span class="hb-key">Q/RMB</span><span class="hb-ico">⚡</span><span class="hb-lbl">Skill</span><div class="cd-mask" id="cd-skill" style="height:0%;display:none;"></div></div>
+        <div class="hb-slot locked" data-slot="ult" id="slot-ult"><span class="hb-key">F</span><span class="hb-ico">🔥</span><span class="hb-lbl">Ult (Lv4)</span><div class="cd-mask" id="cd-ult" style="height:0%;display:none;"></div></div>
+        <div class="hb-slot" data-slot="dash"><span class="hb-key">R</span><span class="hb-ico">💨</span><span class="hb-lbl">Dash</span><div class="cd-mask" id="cd-dash" style="height:0%;display:none;"></div></div>
+        <div class="hb-slot" data-slot="1"><span class="hb-key">2</span><span class="hb-ico">🧪</span><span class="hb-lbl">Jamu HP</span><span class="hb-qty" id="hb-hp-qty">3</span></div>
+        <div class="hb-slot" data-slot="2"><span class="hb-key">3</span><span class="hb-ico">💧</span><span class="hb-lbl">Elixir MP</span><span class="hb-qty" id="hb-mp-qty">2</span></div>
+        <div class="hb-slot locked" data-slot="bike" id="slot-bike"><span class="hb-key">V</span><span class="hb-ico">🚲</span><span class="hb-lbl">Sepeda</span></div>
+      </div>
+      <div class="menu-strip">
+        <button class="hud-btn" id="btn-inv">🎒 Tas (I)</button>
+        <button class="hud-btn gold" id="btn-craft">🔨 Craft &amp; Tempa (C)</button>
+        <button class="hud-btn purple" id="btn-stat">✨ Status &amp; Gelar (K) <span class="pt-dot" id="stat-dot" style="display:none;">0</span></button>
+        <button class="hud-btn" id="btn-map">🗺️ Peta (M)</button>
+        <button class="hud-btn" id="btn-lb">🏆 Leaderboard (L)</button>
+        <button class="hud-btn" id="btn-home">🏫 Sekolah (B)</button>
+        <button class="hud-btn" id="btn-day">☀️ Siang/Malam</button>
+        <button class="hud-btn" id="btn-bgm">🎵 Musik: OFF</button>
+        <button class="hud-btn" id="btn-view">👁️ FPV / 3rd</button>
+        <button class="hud-btn danger" id="btn-exit-dg" style="display:none;">🚪 Keluar Dungeon</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <div class="touch-actions"><button class="t-act" id="t-atk" data-ico="⚔️">SERANG</button><button class="t-act" id="t-jump" data-ico="⏫">LOMPAT</button><button class="t-act skill" id="t-skl" data-ico="⚡">SKILL</button><button class="t-act ult" id="t-ult" data-ico="🔥">ULT</button><button class="t-act dash" id="t-dash" data-ico="💨">DASH</button><button class="t-act use" id="t-use" data-ico="💬" style="display:none;">INTERAKSI</button></div>
+  </div>
+  <div id="rotate"><div style="font-size:64px">📱↻</div>Putar HP ke posisi mendatar<br><small>Aktifkan rotasi otomatis, lalu ketuk layar</small></div>
+  <div id="float-layer"></div>
+  <div id="toast-area"></div>
+  <div id="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title" id="modal-title">Menu</div><button class="modal-close" id="modal-close">&times;</button></div><div id="modal-body"></div></div></div>
+  <input type="file" id="import-save-file" accept=".json,application/json" style="display:none;" />
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const AvatarRender = (() => {
+      function isHijab(h) { return h === 'hijab' || h === 'hijab_bergo' || h === 'hijab_syari'; }
+      const CACHE = new Map();
+      function buatTeksturWajah(T, av) {
+        const key = [av.kulit, av.mata, av.pipi ? 1 : 0].join('|');
+        if (CACHE.has(key)) return CACHE.get(key);
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d'); ctx.fillStyle = av.kulit; ctx.fillRect(0, 0, 256, 256);
+        if (av.pipi) {
+          ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.ellipse(64, 152, 24, 14, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(192, 152, 24, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        ctx.strokeStyle = '#1e293b'; ctx.lineCap = 'round'; ctx.lineWidth = 6;
+        for (const s of [-1, 1]) { const cx = 128 + s * 44; ctx.beginPath(); ctx.moveTo(cx - 18, 78); ctx.quadraticCurveTo(cx, 63, cx + 18, 78); ctx.stroke(); }
+        for (const s of [-1, 1]) {
+          const cx = 128 + s * 44, cy = 114;
+          if (av.mata === 'senang') { ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy + 8, 17, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+          else if (av.mata === 'tekun') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(cx, cy, 18, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 3, 0, Math.PI * 2); ctx.fill(); }
+          else if (av.mata === 'binar') { ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.ellipse(cx, cy, 17, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx - 6, cy - 8, 7, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 6, cy + 8, 3.5, 0, Math.PI * 2); ctx.fill(); }
+          else { ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx - 6, cy - 7, 7, 0, Math.PI * 2); ctx.fill(); }
+        }
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(128, 168, 22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; CACHE.set(key, tex); return tex;
+      }
+      function pasangKepalaDanWajah(T, av, opt, getGeo, getMat) {
+        const { headGroup, upperBody } = opt, hairMat = getMat(av.warnaRambut, 0.75), gaya = av.rambut || 'pendek', hijab = isHijab(gaya);
+        if (hijab) {
+          const kA = new T.Mesh(getGeo('ka', () => new T.BoxGeometry(0.6, 0.12, 0.6)), hairMat); kA.position.set(0, 0.28, 0);
+          const kL = new T.Mesh(getGeo('kl', () => new T.BoxGeometry(0.08, 0.63, 0.56)), hairMat); kL.position.set(-0.29, 0.015, 0);
+          const kR = kL.clone(); kR.position.x = 0.29;
+          const kB = new T.Mesh(getGeo('kb', () => new T.BoxGeometry(0.6, 0.63, 0.06)), hairMat); kB.position.set(0, 0.015, -0.28);
+          headGroup.add(kA, kL, kR, kB);
+          const dL = gaya === 'hijab_syari' ? -0.52 : -0.34;
+          const bibG = getGeo('bib' + dL, () => { const sh = new T.Shape(); sh.moveTo(-0.29, 0); sh.lineTo(0.29, 0); sh.lineTo(0, dL); sh.closePath(); return new T.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: false }); });
+          const b1 = new T.Mesh(bibG, hairMat); b1.position.set(0, 0.66, 0.2);
+          const b2 = new T.Mesh(bibG, hairMat); b2.position.set(0, 0.66, -0.215); upperBody.add(b1, b2);
+        } else {
+          const rA = new T.Mesh(getGeo('ra', () => new T.BoxGeometry(0.6, 0.12, 0.6)), hairMat); rA.position.set(0, 0.28, 0);
+          const rL = new T.Mesh(getGeo('rl', () => new T.BoxGeometry(0.08, 0.5, 0.56)), hairMat); rL.position.set(-0.29, 0.05, 0);
+          const rR = rL.clone(); rR.position.x = 0.29;
+          const rB = new T.Mesh(getGeo('rb', () => new T.BoxGeometry(0.6, 0.55, 0.06)), hairMat); rB.position.set(0, 0, -0.28);
+          headGroup.add(rA, rL, rR, rB);
+          if (gaya === 'jabrik') [[-0.14, 0.06, 0.16], [0, 0.02, 0.2], [0.14, 0.06, 0.16]].forEach(([sx, sz, h]) => { const d = new T.Mesh(new T.BoxGeometry(0.09, h, 0.09), hairMat); d.position.set(sx, 0.34 + h * 0.45, sz); d.rotation.x = 0.15; headGroup.add(d); });
+          else if (gaya === 'kuncir') [-1, 1].forEach(s => { const e = new T.Mesh(new T.BoxGeometry(0.12, 0.38, 0.12), hairMat); e.position.set(s * 0.36, -0.02, -0.14); e.rotation.z = s * -0.14; headGroup.add(e); });
+          else if (gaya === 'panjang') { const p = new T.Mesh(new T.BoxGeometry(0.56, 0.85, 0.09), hairMat); p.position.set(0, -0.22, -0.29); headGroup.add(p); }
+          const poni = new T.Mesh(new T.BoxGeometry(0.5, 0.07, 0.06), hairMat); poni.position.set(0, 0.2, 0.26); headGroup.add(poni);
+        }
+        const aks = av.kepala || 'none', yO = hijab ? 0.02 : 0, aMat = getMat(av.warnaKepala || '#dc2626', 0.6);
+        if (aks === 'topi') { const k = new T.Mesh(new T.BoxGeometry(0.63, 0.15, 0.63), aMat); k.position.set(0, 0.37 + yO, 0); const v = new T.Mesh(new T.BoxGeometry(0.44, 0.035, 0.24), aMat); v.position.set(0, 0.31 + yO, 0.38); headGroup.add(k, v); }
+        else if (aks === 'peci') { const p = new T.Mesh(new T.CylinderGeometry(0.29, 0.32, 0.15, 14), getMat(0x111827, 0.8)); p.position.set(0, 0.37 + yO, 0); headGroup.add(p); }
+        else if (aks === 'baret') { const b = new T.Mesh(new T.CylinderGeometry(0.36, 0.29, 0.12, 14), aMat); b.position.set(0.05, 0.38 + yO, 0); b.rotation.z = -0.14; headGroup.add(b); }
+        else if (aks === 'mahkota') { const gM = getMat(0xfacc15, 0.25, 0.55); const bs = new T.Mesh(new T.CylinderGeometry(0.25, 0.23, 0.08, 12), gM); bs.position.set(0, 0.37 + yO, 0); headGroup.add(bs); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const sp = new T.Mesh(new T.ConeGeometry(0.05, 0.13, 4), gM); sp.position.set(Math.cos(a) * 0.2, 0.45 + yO, Math.sin(a) * 0.2); headGroup.add(sp); } }
+        if (av.kacamata && av.kacamata !== 'none') {
+          const fM = getMat(0x0f172a, 0.3);
+          if (av.kacamata === 'bulat') { const rG = new T.TorusGeometry(0.075, 0.015, 7, 14); const l = new T.Mesh(rG, fM); l.position.set(-0.095, 0.02, 0.262); const r = new T.Mesh(rG, fM); r.position.set(0.095, 0.02, 0.262); const br = new T.Mesh(new T.BoxGeometry(0.06, 0.015, 0.015), fM); br.position.set(0, 0.02, 0.262); headGroup.add(l, r, br); }
+          else { for (const sx of [-0.095, 0.095]) { const bx = new T.Mesh(new T.BoxGeometry(0.145, 0.095, 0.025), fM); bx.position.set(sx, 0.02, 0.262); headGroup.add(bx); } const br = new T.Mesh(new T.BoxGeometry(0.28, 0.018, 0.02), fM); br.position.set(0, 0.04, 0.262); headGroup.add(br); }
+        }
+      }
+      return { isHijab, buatTeksturWajah, pasangKepalaDanWajah };
+    })();
+
+    const ROLES = {
+      knight: { label: 'Knight', icon: '⚔️', desc: 'Tebasan pedang kuat, skill Tebasan Gelombang (Q) & Ultimate Perisai Surya (F).' },
+      magic:  { label: 'Magic',  icon: '📖', desc: 'Kitab Sihir meluncurkan proyektil energi (Q Nova) & Ultimate Hujan Meteor (F).' },
+      archer: { label: 'Archer', icon: '🏹', desc: 'Busur Panahan cepat (Q Hujan 3 Panah) & Ultimate Panah Halilintar (F).' }
+    };
+    const ITEM_DB = {
+      wpn_sword_1: { id: 'wpn_sword_1', name: 'Pedang Kayu Mutu', slot: 'weapon', role: 'knight', reqLevel: 1, tier: 'basic', atk: 16, mpCost: 14, color: 0xb45309, glow: 0x000000, ico: '🗡️', desc: 'Senjata dasar Knight.' },
+      wpn_sword_2: { id: 'wpn_sword_2', name: 'Pedang Besi Sekolah', slot: 'weapon', role: 'knight', reqLevel: 3, tier: 'uncommon', atk: 30, mpCost: 16, color: 0xcbd5e1, glow: 0x38bdf8, ico: '⚔️', desc: 'Pedang baja ringan yang tajam.' },
+      wpn_sword_3: { id: 'wpn_sword_3', name: 'Pedang Ksatria Rimba', slot: 'weapon', role: 'knight', reqLevel: 6, tier: 'rare', atk: 50, mpCost: 18, color: 0x22c55e, glow: 0x4ade80, ico: '⚔️', desc: 'Ditempa dengan kristal hutan.' },
+      wpn_sword_4: { id: 'wpn_sword_4', name: 'Pedang Surya Al-Mutu', slot: 'weapon', role: 'knight', reqLevel: 10, tier: 'legend', atk: 86, mpCost: 22, color: 0xfacc15, glow: 0xf59e0b, ico: '🌟', desc: 'Pedang legendaris bercahaya mentari!' },
+      wpn_magic_1: { id: 'wpn_magic_1', name: 'Kitab Ilmu Dasar', slot: 'weapon', role: 'magic', reqLevel: 1, tier: 'basic', atk: 15, mpCost: 12, color: 0x1d4ed8, glow: 0x60a5fa, ico: '📘', desc: 'Kitab pemula penyalur energi.' },
+      wpn_magic_2: { id: 'wpn_magic_2', name: 'Kitab Pelita Cahaya', slot: 'weapon', role: 'magic', reqLevel: 3, tier: 'uncommon', atk: 29, mpCost: 14, color: 0x0d9488, glow: 0x2dd4bf, ico: '📗', desc: 'Memancarkan sinar ilmu.' },
+      wpn_magic_3: { id: 'wpn_magic_3', name: 'Kitab Badai Kristal', slot: 'weapon', role: 'magic', reqLevel: 6, tier: 'rare', atk: 48, mpCost: 16, color: 0x7c3aed, glow: 0xc084fc, ico: '📕', desc: 'Menggandakan kekuatan ledakan sihir.' },
+      wpn_magic_4: { id: 'wpn_magic_4', name: 'Kitab Agung Al-Mutu', slot: 'weapon', role: 'magic', reqLevel: 10, tier: 'legend', atk: 88, mpCost: 20, color: 0xca8a04, glow: 0xfde047, ico: '📖', desc: 'Kitab tertinggi penjaga hikmah & cahaya.' },
+      wpn_bow_1: { id: 'wpn_bow_1', name: 'Busur Bambu Latihan', slot: 'weapon', role: 'archer', reqLevel: 1, tier: 'basic', atk: 15, mpCost: 12, color: 0xa16207, glow: 0x000000, ico: '🏹', desc: 'Busur bambu fleksibel untuk pemula.' },
+      wpn_bow_2: { id: 'wpn_bow_2', name: 'Busur Pemburu', slot: 'weapon', role: 'archer', reqLevel: 3, tier: 'uncommon', atk: 28, mpCost: 14, color: 0x4d7c0f, glow: 0x84cc16, ico: '🏹', desc: 'Anak panah melesat lebih cepat.' },
+      wpn_bow_3: { id: 'wpn_bow_3', name: 'Busur Angin Lembah', slot: 'weapon', role: 'archer', reqLevel: 6, tier: 'rare', atk: 47, mpCost: 16, color: 0x0284c7, glow: 0x38bdf8, ico: '🏹', desc: 'Panah berangin dengan akurasi tajam.' },
+      wpn_bow_4: { id: 'wpn_bow_4', name: 'Busur Bintang Fajar', slot: 'weapon', role: 'archer', reqLevel: 10, tier: 'legend', atk: 84, mpCost: 18, color: 0xeab308, glow: 0xfef08a, ico: '🏹', desc: 'Memanah energi bintang yang membara.' },
+      arm_1: { id: 'arm_1', name: 'Seragam Petualang', slot: 'armor', reqLevel: 1, tier: 'basic', def: 2, bonusHp: 0, ico: '👕', desc: 'Seragam SD Mutu nyaman.' },
+      arm_2: { id: 'arm_2', name: 'Rompi Kulit Hutan', slot: 'armor', reqLevel: 3, tier: 'uncommon', def: 7, bonusHp: 45, ico: '🦺', desc: 'Tahan cakaran monster hutan.' },
+      arm_3: { id: 'arm_3', name: 'Zirah Baja Pelindung', slot: 'armor', reqLevel: 6, tier: 'rare', def: 15, bonusHp: 120, ico: '🛡️', desc: 'Zirah kokoh penahan serangan berat.' },
+      arm_4: { id: 'arm_4', name: 'Jubah Surya Legenda', slot: 'armor', reqLevel: 10, tier: 'legend', def: 28, bonusHp: 260, ico: '👘', desc: 'Perlindungan tertinggi penjelajah dungeon.' }
+    };
+    const ACHIEVEMENTS = [
+      { id: 'ach_slime', title: '🟢 Pembasmi Slime', desc: 'Kalahkan 10 monster di dunia.', check: p => p.kills >= 10, bonus: '+4 ATK Permanen' },
+      { id: 'ach_boss',  title: '👑 Penakluk Dungeon', desc: 'Kalahkan minimal 1 Boss Dungeon / World Boss.', check: p => p.bossKills >= 1, bonus: '+40 Max HP Permanen' },
+      { id: 'ach_forge', title: '🔨 Pandai Besi Handal', desc: 'Tempa senjata hingga +3 atau lebih.', check: p => Object.values(p.upgrades || {}).some(v => v >= 3), bonus: '+6 ATK Permanen' },
+      { id: 'ach_lv10',  title: '🌟 Legenda SD Mutu', desc: 'Capai Level 10.', check: p => p.level >= 10, bonus: '+80 Max HP & +8 ATK' }
+    ];
+    const MAT_LABELS = { wood: '🪵 Kayu', slime: '🟢 Gel Slime', iron: '⛓️ Bijih Besi', crystal: '💎 Kristal', core: '🔥 Inti Bos' };
+    const MAT_PRICES = { wood: 8, slime: 10, iron: 18, crystal: 30, core: 100 };
+    const RECIPES = [
+      { out: 'wpn_sword_2', cost: { wood: 3, iron: 4 } }, { out: 'wpn_sword_3', cost: { iron: 6, crystal: 4 } }, { out: 'wpn_sword_4', cost: { iron: 10, crystal: 8, core: 2 } },
+      { out: 'wpn_magic_2', cost: { wood: 3, slime: 5 } }, { out: 'wpn_magic_3', cost: { slime: 6, crystal: 5 } }, { out: 'wpn_magic_4', cost: { crystal: 10, core: 2 } },
+      { out: 'wpn_bow_2', cost: { wood: 5, slime: 3 } }, { out: 'wpn_bow_3', cost: { wood: 6, iron: 4, crystal: 3 } }, { out: 'wpn_bow_4', cost: { wood: 8, crystal: 8, core: 2 } },
+      { out: 'arm_2', cost: { wood: 3, slime: 4 } }, { out: 'arm_3', cost: { iron: 8, crystal: 3 } }, { out: 'arm_4', cost: { iron: 10, crystal: 9, core: 2 } },
+      { potion: 'hp', name: 'Jamu HP (+75 HP)', qty: 2, cost: { slime: 2, wood: 1 } }, { potion: 'mp', name: 'Elixir MP (+60 MP)', qty: 2, cost: { crystal: 1, slime: 1 } }
+    ];
+    const DEFAULT_LB = [
+      { name: 'Rafi Surya', role: 'knight', level: 11, kills: 78, weapon: 'Pedang Surya Al-Mutu' },
+      { name: 'Zahra Al-Ilmi', role: 'magic', level: 9, kills: 61, weapon: 'Kitab Badai Kristal' },
+      { name: 'Nadia Angin', role: 'archer', level: 7, kills: 45, weapon: 'Busur Angin Lembah' },
+      { name: 'Fathan', role: 'knight', level: 4, kills: 22, weapon: 'Pedang Besi Sekolah' },
+      { name: 'Bilqis', role: 'magic', level: 2, kills: 9, weapon: 'Kitab Ilmu Dasar' }
+    ];
+
+    const SAVE_KEY = 'muturpg_v4_save', LB_KEY = 'muturpg_lb_v1';
+    const player = {
+      started: false, name: 'Kesatria Mutu', role: 'knight',
+      avatar: { kulit: '#fdba74', rambut: 'pendek', kepala: 'none', mata: 'binar', kacamata: 'none', warnaRambut: '#1e1b4b', warnaBaju: '#ffffff', warnaKepala: '#dc2626', pipi: true },
+      level: 1, xp: 0, xpNext: 100, statPoints: 0, stats: { str: 0, intel: 0, agi: 0, vit: 0 },
+      hasPet: false, hasBike: false, onBike: false, upgrades: {}, achievements: [],
+      buffs: { atkUntil: 0, spdUntil: 0, shieldUntil: 0, dashUntil: 0 },
+      hp: 140, maxHp: 140, mp: 80, maxMp: 80, gold: 60, kills: 0, bossKills: 0, potHp: 3, potMp: 2,
+      mats: { wood: 2, slime: 1, iron: 0, crystal: 0, core: 0 },
+      inventory: ['wpn_sword_1', 'arm_1'], equipped: { weapon: 'wpn_sword_1', armor: 'arm_1' },
+      x: 1.5, y: 0, z: 22, yaw: Math.PI, pitch: 0, vy: 0, onGround: true,
+      atkCd: 0, skillCd: 0, ultCd: 0, dashCd: 0, hurtCd: 0, thirdPerson: true, walkPhase: 0,
+      quests: { slime: 0, crystal: 0, boss: 0 }
+    };
+    const worldState = { inDungeon: false, dungeonTier: 1, dungeonWave: 1, dungeonBossSpawned: false, dungeonCleared: false, timeMode: 0, modalOpen: false, bgmOn: false };
+
+    const canvas = document.getElementById('game-canvas'), scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9bd6f0); scene.fog = new THREE.FogExp2(0x9bd6f0, 0.0055);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.08, 300); scene.add(camera);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4d7c0f, 0.9); scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35); dirLight.position.set(35, 55, 35); dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024); dirLight.shadow.camera.left = -55; dirLight.shadow.camera.right = 55; dirLight.shadow.camera.top = 55; dirLight.shadow.camera.bottom = -55; scene.add(dirLight);
+    const dungeonLight = new THREE.PointLight(0xa855f7, 0, 38); camera.add(dungeonLight);
+
+    const AMBIENT_COUNT = 55, ambPos = new Float32Array(AMBIENT_COUNT * 3), ambGeo = new THREE.BufferGeometry();
+    ambGeo.setAttribute('position', new THREE.BufferAttribute(ambPos, 3));
+    const ambMat = new THREE.PointsMaterial({ color: 0xfef08a, size: 0.25, transparent: true, opacity: 0.7 });
+    const ambPoints = new THREE.Points(ambGeo, ambMat); ambPoints.frustumCulled = false; scene.add(ambPoints);
+    for (let i = 0; i < AMBIENT_COUNT; i++) { ambPos[i * 3] = (Math.random() - 0.5) * 40; ambPos[i * 3 + 1] = 1 + Math.random() * 5; ambPos[i * 3 + 2] = (Math.random() - 0.5) * 40; }
+
+    let audioCtx = null, bgmInterval = null, bgmStep = 0;
+    function getAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
+    function playSfx(type) {
+      try {
+        const ctx = getAudioCtx(), now = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.connect(g); g.connect(ctx.destination);
+        if (type === 'sword') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(90, now + 0.14); g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15); osc.start(now); osc.stop(now + 0.16); }
+        else if (type === 'magic') { osc.type = 'sine'; osc.frequency.setValueAtTime(540, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.18); g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2); osc.start(now); osc.stop(now + 0.21); }
+        else if (type === 'bow') { osc.type = 'triangle'; osc.frequency.setValueAtTime(420, now); osc.frequency.exponentialRampToValueAtTime(160, now + 0.12); g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.13); osc.start(now); osc.stop(now + 0.14); }
+        else if (type === 'hit') { osc.type = 'square'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.09); g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1); osc.start(now); osc.stop(now + 0.11); }
+        else if (type === 'lvl') { osc.type = 'triangle'; [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => osc.frequency.setValueAtTime(f, now + idx * 0.09)); g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45); osc.start(now); osc.stop(now + 0.46); }
+      } catch {}
+    }
+    function toggleBGM() {
+      worldState.bgmOn = !worldState.bgmOn; document.getElementById('btn-bgm').textContent = worldState.bgmOn ? '🎵 Musik: ON' : '🎵 Musik: OFF';
+      if (worldState.bgmOn) {
+        const notes = [261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 392.0], ctx = getAudioCtx();
+        bgmInterval = setInterval(() => {
+          if (!worldState.bgmOn) return;
+          const now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(notes[bgmStep % notes.length], now);
+          g.gain.setValueAtTime(0.001, now); g.gain.exponentialRampToValueAtTime(0.045, now + 0.04); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.45); bgmStep++;
+        }, 440);
+      } else if (bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; }
+    }
+// =========================================================================
+    // 5. OPEN WORLD HALUS TAK TERBATAS (CHUNKS, CHESTS, PORTALS)
+    // =========================================================================
+    const SCHOOL_SAFE_RADIUS = 54, CHUNK_SIZE = 44, CHUNK_SEGS = 22, CHUNK_RANGE = 2;
+    function hash2(ix, iz) { const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123; return n - Math.floor(n); }
+    function smoothNoise(x, z) {
+      const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+      const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
+    function fbm(x, z) {
+      let v = 0, amp = 0.5, freq = 1;
+      for (let i = 0; i < 4; i++) { v += amp * (smoothNoise(x * freq, z * freq) * 2 - 1); freq *= 2.05; amp *= 0.5; }
+      return v;
+    }
+    function getBiome(x, z) {
+      const d = Math.hypot(x, z);
+      if (d < SCHOOL_SAFE_RADIUS) return 'school';
+      const n = smoothNoise(x * 0.009 + 12.3, z * 0.009 - 4.7);
+      if (d > 135 && n > 0.55) return 'crystal';
+      if (n > 0.62) return 'highlands';
+      if (n > 0.36) return 'forest';
+      return 'meadow';
+    }
+    function getTerrainHeight(x, z) {
+      if (worldState.inDungeon) return 0;
+      const d = Math.hypot(x, z);
+      if (d <= 55) return 0;
+      const blend = Math.min(1, (d - 55) / 26), sb = blend * blend * (3 - 2 * blend);
+      const baseHill = fbm(x * 0.015, z * 0.015) * 9.5, ridge = Math.abs(fbm(x * 0.008 + 5.1, z * 0.008 - 3.2));
+      return (baseHill + (ridge > 0.42 ? (ridge - 0.42) * 28 : 0) + 1.2) * sb;
+    }
+
+    const activeChunks = new Map(), worldNodes = [], worldPortals = [], worldChests = [];
+    const chunkGroup = new THREE.Group(); scene.add(chunkGroup);
+    const chunkMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 });
+    const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, transparent: true, opacity: 0.78 }));
+    waterPlane.rotation.x = -Math.PI / 2; waterPlane.position.y = -2.2; scene.add(waterPlane);
+
+    function createSmoothTree(scale = 1, tint = 0x15803d) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.28 * scale, 2.2 * scale, 7), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })); trunk.position.y = 1.1 * scale; trunk.castShadow = true;
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35 * scale, 1), new THREE.MeshStandardMaterial({ color: tint, roughness: 0.85, flatShading: true })); crown.position.y = 2.8 * scale; crown.castShadow = true;
+      g.add(trunk, crown); return g;
+    }
+    function createDungeonPortalMesh(title, colorHex = 0xa855f7) {
+      const g = new THREE.Group(), archMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+      const leftP = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 4.2, 8), archMat); leftP.position.set(-1.9, 2.1, 0);
+      const rightP = leftP.clone(); rightP.position.x = 1.9;
+      const topArch = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.42, 8, 16, Math.PI), archMat); topArch.position.set(0, 4.1, 0);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(1.75, 24), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.78, side: THREE.DoubleSide }));
+      disc.position.set(0, 2.6, 0); disc.scale.set(1, 1.35, 1); g.add(leftP, rightP, topArch, disc);
+      g.userData.portalDisc = disc; g.userData.title = title; return g;
+    }
+    function createTreasureChestMesh() {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.85), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 })); base.position.y = 0.35;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 0.9), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, metalness: 0.5 })); trim.position.y = 0.68;
+      g.add(base, trim); return g;
+    }
+
+    function buildChunk(cx, cz) {
+      const key = `${cx},${cz}`; if (activeChunks.has(key)) return;
+      const ox = cx * CHUNK_SIZE, oz = cz * CHUNK_SIZE;
+      const geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SEGS, CHUNK_SEGS); geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), col = new THREE.Color();
+      for (let i = 0; i < pos.count; i++) {
+        const wx = ox + pos.getX(i), wz = oz + pos.getZ(i), h = getTerrainHeight(wx, wz); pos.setY(i, h);
+        const bm = getBiome(wx, wz);
+        if (bm === 'school') col.setHex(Math.abs(wx) < 16 && wz > -36 && wz < 45 ? 0x8d6e4c : 0x65a30d);
+        else if (h < -1.5) col.setHex(0xe7c888);
+        else if (bm === 'crystal') col.setHex(h > 7 ? 0x581c87 : 0x3b0764).lerp(new THREE.Color(0x0f766e), 0.35);
+        else if (bm === 'highlands' || h > 9) col.setHex(0x64748b).lerp(new THREE.Color(0x4d7c0f), Math.max(0, 1 - (h - 5) / 8));
+        else if (bm === 'forest') col.setHex(0x3f6212); else col.setHex(0x65a30d);
+        colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3)); geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, chunkMat); mesh.position.set(ox, 0, oz); mesh.receiveShadow = true;
+      const props = new THREE.Group(), chunkNodes = [], chunkPortals = [], chunkChests = [];
+      for (let i = 0; i < 9; i++) {
+        const rx = ox + (hash2(cx * 31 + i, cz * 17) - 0.5) * (CHUNK_SIZE - 4), rz = oz + (hash2(cx * 19, cz * 29 + i) - 0.5) * (CHUNK_SIZE - 4);
+        if (Math.hypot(rx, rz) < SCHOOL_SAFE_RADIUS + 5) continue;
+        const ry = getTerrainHeight(rx, rz); if (ry < -1.4) continue;
+        const bm = getBiome(rx, rz), roll = hash2(rx * 0.37, rz * 0.53);
+        if (roll < 0.48) {
+          const tree = createSmoothTree(0.9 + roll, bm === 'forest' ? 0x166534 : (bm === 'crystal' ? 0x6d28d9 : 0x22c55e)); tree.position.set(rx, ry, rz); props.add(tree);
+          const node = { type: 'wood', x: rx, y: ry, z: rz, hp: 30, mesh: tree }; worldNodes.push(node); chunkNodes.push(node);
+        } else if (roll < 0.72) {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + roll * 0.5, 1), new THREE.MeshStandardMaterial({ color: bm === 'crystal' ? 0xa855f7 : 0x78716c, roughness: 0.75, emissive: bm === 'crystal' ? 0x581c87 : 0x000000 }));
+          rock.position.set(rx, ry + 0.55, rz); rock.castShadow = true; props.add(rock);
+          const node = { type: bm === 'crystal' ? 'crystal' : 'iron', x: rx, y: ry, z: rz, hp: 40, mesh: rock }; worldNodes.push(node); chunkNodes.push(node);
+        }
+      }
+      if (Math.hypot(ox, oz) > 65 && hash2(cx * 41, cz * 61) > 0.72) {
+        const chx = ox + 6, chz = oz - 6, chy = getTerrainHeight(chx, chz);
+        if (chy > -1) { const cm = createTreasureChestMesh(); cm.position.set(chx, chy, chz); props.add(cm); const co = { x: chx, y: chy, z: chz, mesh: cm, opened: false }; worldChests.push(co); chunkChests.push(co); }
+      }
+      if (Math.hypot(ox, oz) > 70 && hash2(cx * 73, cz * 97) > 0.78) {
+        const py = getTerrainHeight(ox, oz);
+        if (py > -1) {
+          const tier = Math.hypot(ox, oz) > 135 ? 3 : 2;
+          const pm = createDungeonPortalMesh(tier === 3 ? 'Benteng Kristal (Lv 8+)' : 'Kuil Rimba (Lv 4+)', tier === 3 ? 0x38bdf8 : 0xa855f7);
+          pm.position.set(ox, py, oz); props.add(pm); const pt = { x: ox, y: py, z: oz, tier, mesh: pm, name: pm.userData.title }; worldPortals.push(pt); chunkPortals.push(pt);
+        }
+      }
+      chunkGroup.add(mesh, props); activeChunks.set(key, { mesh, props, geo, chunkNodes, chunkPortals, chunkChests });
+    }
+
+    function updateChunks() {
+      if (worldState.inDungeon) { chunkGroup.visible = false; waterPlane.visible = false; return; }
+      chunkGroup.visible = true; waterPlane.visible = true;
+      const pcx = Math.round(player.x / CHUNK_SIZE), pcz = Math.round(player.z / CHUNK_SIZE), needed = new Set();
+      for (let dx = -CHUNK_RANGE; dx <= CHUNK_RANGE; dx++) for (let dz = -CHUNK_RANGE; dz <= CHUNK_RANGE; dz++) {
+        const cx = pcx + dx, cz = pcz + dz, key = `${cx},${cz}`; needed.add(key); if (!activeChunks.has(key)) buildChunk(cx, cz);
+      }
+      for (const [key, ch] of activeChunks.entries()) {
+        if (!needed.has(key)) {
+          chunkGroup.remove(ch.mesh, ch.props); ch.geo.dispose();
+          ch.chunkNodes.forEach(n => { const i = worldNodes.indexOf(n); if (i >= 0) worldNodes.splice(i, 1); });
+          ch.chunkPortals.forEach(p => { const i = worldPortals.indexOf(p); if (i >= 0) worldPortals.splice(i, 1); });
+          ch.chunkChests.forEach(c => { const i = worldChests.indexOf(c); if (i >= 0) worldChests.splice(i, 1); });
+          activeChunks.delete(key);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. HOME BASE: KAMPUS SD MUTU (RUANG KELAS TERBUKA, ANVIL, SEPEDA, NPC)
+    // =========================================================================
+    const schoolGroup = new THREE.Group(); scene.add(schoolGroup);
+    const schoolColliders = [], schoolNPCs = [], ambientStudents = [], SKALA = 1.4;
+    let flagClothMesh = null;
+
+    function createSignTexture(bg, border, l1, l2, l3) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256; const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 256); ctx.strokeStyle = border; ctx.lineWidth = 14; ctx.strokeRect(10, 10, 492, 236);
+      ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.arc(68, 72, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(68, 72, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(l1, 286, 82);
+      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(l2, 286, 138);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 20px sans-serif'; ctx.fillText(l3, 256, 198);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    function createMuralTexture() {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 0, 1024, 256);
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(0, 120); ctx.bezierCurveTo(250, 50, 500, 180, 1024, 80); ctx.lineTo(1024, 256); ctx.lineTo(0, 256); ctx.fill();
+      ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.moveTo(60, 220); ctx.lineTo(180, 60); ctx.lineTo(310, 220); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(520, 190, 95, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText('MEMBACA Jendela Dunia • SD MUTU', 320, 96);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    function buildEnterableClassroom(x, z, rotY, floors = 1, hasBanner = false, roofColor = 0x7c2d12, openDoor = false) {
+      const grp = new THREE.Group(), wallMat = new THREE.MeshStandardMaterial({ color: 0xf3e8d0, roughness: 0.85 }), winMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.35 }), roofMat = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.85, side: THREE.DoubleSide });
+      for (let f = 0; f < floors; f++) {
+        const y0 = f * 3.5;
+        const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.2, 5.6), new THREE.MeshStandardMaterial({ color: 0xe7e5e4 })); floorSlab.position.set(0, y0 + 0.1, 0); floorSlab.receiveShadow = true; grp.add(floorSlab);
+        if (openDoor && f === 0) {
+          const backW = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.2, 0.25), wallMat); backW.position.set(0, y0 + 1.7, -2.5);
+          const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 4.1), wallMat); leftW.position.set(-3.63, y0 + 1.7, -0.55);
+          const rightW = leftW.clone(); rightW.position.x = 3.63;
+          const frontL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.2, 0.25), wallMat); frontL.position.set(-3.2, y0 + 1.7, 1.4);
+          const frontR = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.2, 0.25), wallMat); frontR.position.set(1.45, y0 + 1.7, 1.4);
+          const transom = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 0.25), wallMat); transom.position.set(-1.75, y0 + 2.88, 1.4);
+          grp.add(backW, leftW, rightW, frontL, frontR, transom);
+          const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
+          const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 0.08), new THREE.MeshStandardMaterial({ color: 0x14532d })); board.position.set(0.3, y0 + 1.75, -2.32); grp.add(board);
+          for (const bx of [-1.2, 0.4, 2.0]) for (const bz of [-0.9, 0.2]) {
+            const desk = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.5), woodMat); desk.position.set(bx, y0 + 0.78, bz);
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.35), woodMat); leg.position.set(bx, y0 + 0.4, bz);
+            const chair = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.42), woodMat); chair.position.set(bx, y0 + 0.3, bz + 0.48);
+            grp.add(desk, leg, chair);
+          }
+        } else {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(7.5, 3.2, 4.1), wallMat); body.position.set(0, y0 + 1.7, -0.55); body.castShadow = true; body.receiveShadow = true;
+          const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.15, 0.15), new THREE.MeshStandardMaterial({ color: 0x3f2305 })); door.position.set(-2.3, y0 + 1.32, 1.52); grp.add(body, door);
+        }
+        const porch = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.25, 1.4), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })); porch.position.set(0, y0 + 0.13, 2.1); porch.receiveShadow = true; grp.add(porch);
+        for (const wx of [-0.2, 1.2, 2.5]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.1, 0.15), winMat); w.position.set(wx, y0 + 1.95, 1.52); grp.add(w); }
+        for (const px of [-3.5, -0.1, 3.5]) { const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.2, 0.28), new THREE.MeshStandardMaterial({ color: 0x9ca3af })); pil.position.set(px, y0 + 1.6, 2.65); grp.add(pil); }
+      }
+      const topY = floors * 3.5, sh = new THREE.Shape(); sh.moveTo(-2.4, 0); sh.lineTo(2.4, 0); sh.lineTo(0, 2.5); sh.closePath();
+      const roofGeo = new THREE.ExtrudeGeometry(sh, { depth: 8.0, bevelEnabled: false }); roofGeo.translate(0, 0, -4.0); roofGeo.rotateY(Math.PI / 2);
+      const roof = new THREE.Mesh(roofGeo, roofMat); roof.position.set(0, topY - 0.15, -0.55); roof.castShadow = true; grp.add(roof);
+      if (hasBanner) {
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.9, 0.2), new THREE.MeshStandardMaterial({ map: createSignTexture('#14532d', '#facc15', 'SD MUTU', 'TANGKIL KULON', 'Home Base & Zona Aman') }));
+        sign.position.set(0, topY + 0.75, 2.1); grp.add(sign);
+      }
+      grp.scale.setScalar(SKALA); grp.position.set(x, 0, z); grp.rotation.y = rotY; schoolGroup.add(grp);
+      if (openDoor && Math.round(Math.abs(rotY / (Math.PI / 2))) % 2 === 1) {
+        schoolColliders.push({ x: x - 3.3, z, hw: 0.45, hd: 5.2 }, { x, z: z - 5.1, hw: 3.8, hd: 0.45 }, { x, z: z + 5.1, hw: 3.8, hd: 0.45 });
+      } else {
+        const isRot = Math.round(Math.abs(rotY / (Math.PI / 2))) % 2 === 1;
+        schoolColliders.push({ x, z, hw: (isRot ? 2.8 : 3.8) * SKALA, hd: (isRot ? 3.8 : 2.8) * SKALA });
+      }
+    }
+
+    function buildCharacter3D(av, shirtHex = 0xffffff, roleBadge = null) {
+      const g = new THREE.Group(), bodyRoot = new THREE.Group(); g.add(bodyRoot);
+      const upperBody = new THREE.Group(); upperBody.position.set(0, 0.68, 0); bodyRoot.add(upperBody);
+      const headGroup = new THREE.Group(); headGroup.position.set(0, 1.02, 0); headGroup.scale.setScalar(1.3); upperBody.add(headGroup);
+      const getGeo = (k, fn) => fn(), getMat = (c, r = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+      const sideMat = getMat(av.kulit), faceMat = new THREE.MeshStandardMaterial({ map: AvatarRender.buatTeksturWajah(THREE, av), roughness: 0.75 });
+      headGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]));
+      AvatarRender.pasangKepalaDanWajah(THREE, av, { headGroup, upperBody }, getGeo, getMat);
+      const shirtMat = getMat(shirtHex, 0.8), torso = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.68, 0.33), shirtMat); torso.position.y = 0.34; upperBody.add(torso);
+      const armGeo = new THREE.BoxGeometry(0.15, 0.54, 0.15); armGeo.translate(0, -0.21, 0);
+      const lArm = new THREE.Mesh(armGeo, shirtMat); lArm.position.set(-0.36, 0.60, 0);
+      const rArm = new THREE.Mesh(armGeo, shirtMat); rArm.position.set(0.36, 0.60, 0); upperBody.add(lArm, rArm);
+      const pantsMat = getMat(0x1e293b), legGeo = new THREE.BoxGeometry(0.2, 0.66, 0.22); legGeo.translate(0, -0.33, 0);
+      const lLeg = new THREE.Mesh(legGeo, pantsMat); lLeg.position.set(-0.14, 0.66, 0);
+      const rLeg = new THREE.Mesh(legGeo, pantsMat); rLeg.position.set(0.14, 0.66, 0); bodyRoot.add(lLeg, rLeg);
+      if (roleBadge) { const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshBasicMaterial({ color: roleBadge })); orb.position.y = 2.65; g.add(orb); g.userData.badgeOrb = orb; }
+      g.userData.parts = { lArm, rArm, lLeg, rLeg }; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+    }
+
+    function buildSchoolBase() {
+      buildEnterableClassroom(-15.5, 26.78, Math.PI / 2, 2, false, 0x7c2d12, true);
+      buildEnterableClassroom(-15.5, 16.14, Math.PI / 2, 1, false, 0x7c2d12, true);
+      buildEnterableClassroom(-15.5, 5.5, Math.PI / 2, 1, false, 0x7c2d12, false);
+      buildEnterableClassroom(-15.5, -5.14, Math.PI / 2, 1, false, 0x7c2d12, false);
+      buildEnterableClassroom(-15.68, -38.5, 0, 1, false, 0x7c2d12, false);
+      buildEnterableClassroom(-5.04, -38.5, 0, 1, true, 0x7c2d12, false);
+      buildEnterableClassroom(5.6, -38.5, 0, 1, false, 0xea580c, false);
+
+      const anvil = new THREE.Group();
+      const aBase = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 })); aBase.position.y = 0.25;
+      const aTop = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.6), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8 })); aTop.position.y = 0.65;
+      const ember = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf97316 })); ember.position.set(0, 0.9, 0.9);
+      anvil.add(aBase, aTop, ember); anvil.position.set(-8.5, 0, 20.5); schoolGroup.add(anvil);
+
+      const bikeShed = new THREE.Group();
+      const bsSlab = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.2, 4.6), new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })); bsSlab.position.y = 0.1;
+      const bsRoof = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.14, 4.8), new THREE.MeshStandardMaterial({ color: 0x94a3b8 })); bsRoof.position.y = 3.2; bsRoof.rotation.x = 0.12; bikeShed.add(bsSlab, bsRoof);
+      [0xdc2626, 0x2563eb, 0x16a34a].forEach((col, i) => {
+        const bx = -1.8 + i * 1.8, w1 = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.07, 6, 12), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        w1.rotation.y = Math.PI / 2; w1.position.set(bx, 0.55, -0.8); const w2 = w1.clone(); w2.position.z = 0.8;
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 1.6), new THREE.MeshStandardMaterial({ color: col })); fr.position.set(bx, 0.95, 0); bikeShed.add(w1, w2, fr);
+      });
+      bikeShed.position.set(-16, 0, -16); schoolGroup.add(bikeShed); schoolColliders.push({ x: -16, z: -16, hw: 3.4, hd: 2.5 });
+
+      const carport = new THREE.Group();
+      const cpRoof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.18, 7.0), new THREE.MeshStandardMaterial({ color: 0x94a3b8 })); cpRoof.position.y = 3.6;
+      const carBody = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.3, 4.8), new THREE.MeshStandardMaterial({ color: 0x1e293b })); carBody.position.y = 0.95;
+      const carCab = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.0, 3.2), new THREE.MeshStandardMaterial({ color: 0x0f172a })); carCab.position.set(0, 2.0, -0.2);
+      carport.add(cpRoof, carBody, carCab); carport.position.set(-15, 0, 38); carport.rotation.y = Math.PI / 2; schoolGroup.add(carport); schoolColliders.push({ x: -15, z: 38, hw: 3.6, hd: 3.2 });
+
+      const wcGroup = new THREE.Group(), wcRoom = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.6, 4.8), new THREE.MeshStandardMaterial({ color: 0xede0c8 })); wcRoom.position.set(-0.5, 1.8, 0);
+      const toren = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.7, 12), new THREE.MeshStandardMaterial({ color: 0xea580c })); toren.position.set(2.5, 3.4, 0);
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.6, 1.5), new THREE.MeshStandardMaterial({ color: 0x475569, wireframe: true })); tower.position.set(2.5, 1.3, 0);
+      wcGroup.add(wcRoom, toren, tower); wcGroup.position.set(-29, 0, -20); schoolGroup.add(wcGroup); schoolColliders.push({ x: -29, z: -20, hw: 3.4, hd: 2.6 });
+
+      const muralWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, 4.6, 46), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); muralWall.position.set(8.5, 2.3, 17); muralWall.castShadow = true;
+      const muralFace = new THREE.Mesh(new THREE.PlaneGeometry(45, 4.3), new THREE.MeshStandardMaterial({ map: createMuralTexture() })); muralFace.position.set(8.05, 2.3, 17); muralFace.rotation.y = -Math.PI / 2;
+      schoolGroup.add(muralWall, muralFace); schoolColliders.push({ x: 8.5, z: 17, hw: 0.7, hd: 23 });
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(52, 3.6, 0.8), new THREE.MeshStandardMaterial({ color: 0xa3a635 })); backWall.position.set(-4, 1.8, -45.5); backWall.castShadow = true;
+      schoolGroup.add(backWall); schoolColliders.push({ x: -4, z: -45.5, hw: 26, hd: 0.7 });
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xe5d3a3, roughness: 0.85 });
+      const leftFence = new THREE.Mesh(new THREE.BoxGeometry(20, 2.0, 0.6), wallMat); leftFence.position.set(-13, 1.0, 46); leftFence.castShadow = true;
+      const rightFence = new THREE.Mesh(new THREE.BoxGeometry(7, 2.0, 0.6), wallMat); rightFence.position.set(8.5, 1.0, 46); rightFence.castShadow = true;
+      const mainSign = new THREE.Mesh(new THREE.BoxGeometry(6.0, 2.8, 0.25), new THREE.MeshStandardMaterial({ map: createSignTexture('#0c4a6e', '#38bdf8', 'SD MUHAMMADIYAH 2', 'PEKAJANGAN', 'Safe Zone • Home Base') })); mainSign.position.set(-7.5, 3.5, 46.2);
+      schoolGroup.add(leftFence, rightFence, mainSign); schoolColliders.push({ x: -13, z: 46, hw: 10, hd: 0.6 }, { x: 8.5, z: 46, hw: 3.5, hd: 0.6 });
+
+      const fpPed = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 1.8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })); fpPed.position.set(-5.6, 0.25, -23.1);
+      const fpPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 9.5, 10), new THREE.MeshStandardMaterial({ color: 0xf8fafc })); fpPole.position.set(-5.6, 4.75, -23.1);
+      const flagGeo = new THREE.PlaneGeometry(2.4, 1.4, 10, 4), fpos = flagGeo.attributes.position, fcols = [];
+      for (let i = 0; i < fpos.count; i++) { if (fpos.getY(i) > 0) fcols.push(0.9, 0.1, 0.1); else fcols.push(1, 1, 1); }
+      flagGeo.setAttribute('color', new THREE.Float32BufferAttribute(fcols, 3));
+      flagClothMesh = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })); flagClothMesh.position.set(-4.35, 8.7, -23.1);
+      schoolGroup.add(fpPed, fpPole, flagClothMesh);
+
+      const paving = new THREE.Mesh(new THREE.BoxGeometry(22, 0.08, 74), new THREE.MeshStandardMaterial({ color: 0xbcb3a5, roughness: 0.95 })); paving.position.set(-3, 0.04, 8); paving.receiveShadow = true; schoolGroup.add(paving);
+      for (const [tx, tz] of [[-21, 38], [13, 42], [-22, -26], [13, -24], [14, -10]]) { const tr = createSmoothTree(1.25, 0x3f7d20); tr.position.set(tx, 0, tz); schoolGroup.add(tr); }
+
+      const starterPortal = createDungeonPortalMesh('Goa Bayangan (Lv 1+)', 0xa855f7); starterPortal.position.set(22, 0, 50); schoolGroup.add(starterPortal);
+      worldPortals.push({ x: 22, y: 0, z: 50, tier: 1, mesh: starterPortal, name: 'Goa Bayangan (Dungeon Lv 1+)', fixed: true });
+
+      [
+        { id: 'quest',  name: 'Pak Fatur (Misi & Partner)', x: -2.5, z: 28, badge: 0xfacc15, shirt: 0xc79c5e, av: { kulit: '#fdba74', rambut: 'pendek', kepala: 'peci', mata: 'tekun', kacamata: 'bulat', warnaRambut: '#1e1b4b', pipi: true } },
+        { id: 'smith',  name: 'Pak Febri (Craft & Tempa +5)', x: -8.5, z: 18, badge: 0xf97316, shirt: 0x334155, av: { kulit: '#f59e0b', rambut: 'jabrik', kepala: 'baret', mata: 'binar', kacamata: 'none', warnaRambut: '#0f172a', warnaKepala: '#ea580c', pipi: false } },
+        { id: 'healer', name: 'Bu Rina (Klinik UKS - Heal)', x: -8.5, z: 6, badge: 0x22c55e, shirt: 0x0f766e, av: { kulit: '#fde68a', rambut: 'hijab', kepala: 'none', mata: 'senang', kacamata: 'none', warnaRambut: '#f1f5f9', pipi: true } },
+        { id: 'library',name: 'Bu Rivi (Perpustakaan - Status)', x: -8.5, z: -5, badge: 0x38bdf8, shirt: 0x7c3aed, av: { kulit: '#fdba74', rambut: 'hijab_syari', kepala: 'none', mata: 'tekun', kacamata: 'bulat', warnaRambut: '#e2e8f0', pipi: true } },
+        { id: 'canteen',name: 'Bu Dewi (Kantin - Makanan & Jual)', x: 4.5, z: -29, badge: 0xea580c, shirt: 0x15803d, av: { kulit: '#fde68a', rambut: 'hijab', kepala: 'none', mata: 'senang', kacamata: 'none', warnaRambut: '#dcfce7', pipi: true } }
+      ].forEach(s => { const mesh = buildCharacter3D(s.av, s.shirt, s.badge); mesh.position.set(s.x, 0, s.z); mesh.rotation.y = Math.atan2(1.5 - s.x, 22 - s.z); schoolGroup.add(mesh); schoolNPCs.push({ ...s, mesh }); });
+
+      [{ x: -1, z: 14, h: 'pendek', sh: 0xffffff }, { x: 2, z: -8, h: 'hijab', sh: 0x15803d }, { x: -4, z: -18, h: 'jabrik', sh: 0xf97316 }].forEach((ms, idx) => {
+        const mesh = buildCharacter3D({ kulit: '#fdba74', rambut: ms.h, kepala: 'none', mata: 'binar', kacamata: 'none', warnaRambut: ms.h === 'hijab' ? '#f8fafc' : '#1e1b4b', pipi: true }, ms.sh);
+        mesh.position.set(ms.x, 0, ms.z); schoolGroup.add(mesh); ambientStudents.push({ mesh, cx: ms.x, cz: ms.z, phase: idx * 2.1, r: 3.5 });
+      });
+    }
+
+    // =========================================================================
+    // 7. SENJATA FPV, SEPEDA 3D, PET MUTU-BOT, DUNGEON & COMBAT
+    // =========================================================================
+    const fpvRoot = new THREE.Group(); camera.add(fpvRoot);
+    let fpvSwingT = 0, fpvType = 'knight', player3rdMesh = null;
+
+    const fpvBikeHandle = new THREE.Group();
+    const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })); hBar.rotation.z = Math.PI / 2; hBar.position.set(0, -0.45, -0.62);
+    const hStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0xef4444 })); hStem.position.set(0, -0.58, -0.62);
+    fpvBikeHandle.add(hBar, hStem); fpvBikeHandle.visible = false; camera.add(fpvBikeHandle);
+
+    const bike3rdMesh = new THREE.Group();
+    const bw1 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 6, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a })); bw1.rotation.y = Math.PI / 2; bw1.position.set(0, 0.34, 0.55);
+    const bw2 = bw1.clone(); bw2.position.z = -0.55;
+    const bFrame = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 1.15), new THREE.MeshStandardMaterial({ color: 0xef4444 })); bFrame.position.set(0, 0.58, 0);
+    const bHdl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0x94a3b8 })); bHdl.position.set(0, 0.88, 0.45);
+    bike3rdMesh.add(bw1, bw2, bFrame, bHdl); bike3rdMesh.visible = false; scene.add(bike3rdMesh);
+
+    const petGroup = new THREE.Group();
+    const petBody = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.38, 0.45), new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.4, roughness: 0.3 }));
+    const petEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a })); petEyeL.position.set(-0.1, 0.04, 0.23);
+    const petEyeR = petEyeL.clone(); petEyeR.position.x = 0.1;
+    const petAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.25, 6), new THREE.MeshBasicMaterial({ color: 0xfacc15 })); petAnt.position.y = 0.3;
+    petGroup.add(petBody, petEyeL, petEyeR, petAnt); petGroup.visible = false; scene.add(petGroup);
+    let petAtkCd = 0;
+
+    function rebuildPlayerWeaponsAndAvatar() {
+      while (fpvRoot.children.length) fpvRoot.remove(fpvRoot.children[0]);
+      const wpn = ITEM_DB[player.equipped.weapon]; fpvType = wpn.role;
+      const upgLv = (player.upgrades && player.upgrades[wpn.id]) || 0;
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.24), new THREE.MeshStandardMaterial({ color: player.avatar.kulit, roughness: 0.7 }));
+      hand.position.set(0.36, -0.30, -0.45); fpvRoot.add(hand);
+
+      const wpnGroup = new THREE.Group(); wpnGroup.position.set(0.36, -0.24, -0.58);
+      const glowHex = wpn.glow || (upgLv > 0 ? 0x38bdf8 : 0x000000);
+      const matPrimary = new THREE.MeshStandardMaterial({ color: wpn.color, roughness: 0.35, metalness: 0.4, emissive: glowHex, emissiveIntensity: glowHex ? (0.35 + upgLv * 0.12) : 0 });
+      if (wpn.role === 'knight') {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.68, 0.025), matPrimary); blade.position.set(0, 0.36, -0.06);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.06), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 })); guard.position.set(0, 0.02, -0.06);
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 8), new THREE.MeshStandardMaterial({ color: 0x451a03 })); grip.position.set(0, -0.08, -0.06);
+        wpnGroup.add(blade, guard, grip); wpnGroup.rotation.set(-0.35, -0.25, 0.15);
+      } else if (wpn.role === 'magic') {
+        const coverL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.025), matPrimary); coverL.position.set(-0.08, 0.02, 0); coverL.rotation.y = 0.35;
+        const coverR = coverL.clone(); coverR.position.x = 0.08; coverR.rotation.y = -0.35;
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.21, 0.03), new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: glowHex, emissiveIntensity: 0.35 })); pages.position.set(0, 0.02, 0.015);
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: glowHex || 0x38bdf8 })); orb.position.set(0, 0.18, -0.02);
+        wpnGroup.add(coverL, coverR, pages, orb); wpnGroup.userData.magicOrb = orb; wpnGroup.rotation.set(0.35, -0.3, 0);
+      } else {
+        const bowCurve = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.022, 8, 18, Math.PI * 1.1), matPrimary); bowCurve.rotation.z = -Math.PI * 0.55;
+        const string = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.54, 4), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })); string.position.set(-0.04, 0, 0);
+        const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: glowHex, emissiveIntensity: 0.4 }));
+        arrow.rotation.x = Math.PI / 2; arrow.position.set(0.02, 0, -0.14);
+        wpnGroup.add(bowCurve, string, arrow); wpnGroup.rotation.set(0.05, 0.15, -0.12);
+      }
+      fpvRoot.add(wpnGroup); fpvRoot.userData.wpnGroup = wpnGroup;
+      if (player3rdMesh) scene.remove(player3rdMesh);
+      player3rdMesh = buildCharacter3D(player.avatar, player.avatar.warnaBaju); scene.add(player3rdMesh);
+    }
+
+    const dungeonGroup = new THREE.Group(); dungeonGroup.visible = false; scene.add(dungeonGroup);
+    let dungeonExitPortal = null, dungeonChest = null;
+
+    function enterDungeon(tier = 1) {
+      if (player.onBike) toggleBike();
+      worldState.inDungeon = true; worldState.dungeonTier = tier; worldState.dungeonWave = 1;
+      worldState.dungeonBossSpawned = false; worldState.dungeonCleared = false; worldState.savedOutPos = { x: player.x, z: player.z };
+      schoolGroup.visible = false; chunkGroup.visible = false; waterPlane.visible = false;
+      while (dungeonGroup.children.length) dungeonGroup.remove(dungeonGroup.children[0]); clearAllMobs();
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 36), new THREE.MeshStandardMaterial({ color: tier === 3 ? 0x1e1b4b : 0x1e293b, roughness: 0.85 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+      const wallRing = new THREE.Mesh(new THREE.CylinderGeometry(30.5, 30.5, 11, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x0f172a, side: THREE.BackSide, roughness: 0.9 })); wallRing.position.y = 5.5; dungeonGroup.add(floor, wallRing);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2, px = Math.cos(a) * 18, pz = Math.sin(a) * 18;
+        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 9, 10), new THREE.MeshStandardMaterial({ color: 0x334155 })); pil.position.set(px, 4.5, pz);
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshBasicMaterial({ color: tier === 3 ? 0x38bdf8 : (tier === 2 ? 0x4ade80 : 0xc084fc) })); gem.position.set(px, 3.2, pz); dungeonGroup.add(pil, gem);
+      }
+      dungeonExitPortal = createDungeonPortalMesh('Kembali ke Dunia', 0x22c55e); dungeonExitPortal.position.set(0, 0, 23); dungeonGroup.add(dungeonExitPortal);
+      dungeonChest = null; dungeonGroup.visible = true;
+      scene.background.setHex(0x090d16); scene.fog.color.setHex(0x090d16); scene.fog.density = 0.022; dirLight.intensity = 0.35; dungeonLight.intensity = 1.6;
+      player.x = 0; player.z = 19; player.y = 0; player.yaw = 0;
+      document.getElementById('btn-exit-dg').style.display = 'inline-flex';
+      document.getElementById('zone-banner').textContent = `⚔️ Dungeon Tier ${tier} • Gelombang 1`;
+      const baseLv = tier === 1 ? 2 : (tier === 2 ? 5 : 9);
+      for (let i = 0; i < 4; i++) { const ang = (i / 4) * Math.PI * 2; spawnMob(tier === 1 ? 'slime_dark' : (tier === 2 ? 'wolf' : 'crystal_w'), Math.cos(ang) * 9, Math.sin(ang) * 9 - 4, baseLv); }
+      showToast(`Memasuki Dungeon Tier ${tier}! Gelombang 1 dimulai!`);
+    }
+
+    function exitDungeon() {
+      if (!worldState.inDungeon) return;
+      worldState.inDungeon = false; dungeonGroup.visible = false; schoolGroup.visible = true; clearAllMobs();
+      const back = worldState.savedOutPos || { x: 1.5, z: 22 }; player.x = back.x; player.z = back.z; player.y = getTerrainHeight(back.x, back.z);
+      dungeonLight.intensity = 0; applyDayNight(); updateChunks();
+      document.getElementById('btn-exit-dg').style.display = 'none'; document.getElementById('boss-bar-wrap').classList.remove('active');
+      showToast('Kembali ke Dunia Utama!');
+    }
+
+    const mobs = [], projectiles = [], enemyProjectiles = [], particles = [];
+    const PARTICLE_GEO = new THREE.SphereGeometry(0.11, 6, 6), PARTICLE_MATS = new Map();
+    function getParticleMat(hex) { if (!PARTICLE_MATS.has(hex)) PARTICLE_MATS.set(hex, new THREE.MeshBasicMaterial({ color: hex })); return PARTICLE_MATS.get(hex); }
+    const MOB_TYPES = {
+      slime:      { name: 'Slime Hijau', color: 0x22c55e, hp: 45, atk: 6, xp: 28, gold: 12, drop: 'slime', speed: 2.3, scale: 1.0 },
+      wolf:       { name: 'Serigala Rimba', color: 0x64748b, hp: 85, atk: 12, xp: 52, gold: 20, drop: 'wood', speed: 4.3, scale: 1.1 },
+      golem:      { name: 'Golem Batu', color: 0x78716c, hp: 165, atk: 20, xp: 95, gold: 34, drop: 'iron', speed: 2.1, scale: 1.45 },
+      crystal_w:  { name: 'Roh Kristal', color: 0xa855f7, hp: 230, atk: 28, xp: 145, gold: 50, drop: 'crystal', speed: 3.4, scale: 1.2 },
+      slime_dark: { name: 'Slime Bayangan', color: 0x6d28d9, hp: 90, atk: 12, xp: 55, gold: 22, drop: 'slime', speed: 2.8, scale: 1.15 },
+      boss:       { name: 'Boss Penjaga', color: 0xdc2626, hp: 460, atk: 28, xp: 350, gold: 160, drop: 'core', speed: 3.0, scale: 2.1, isBoss: true }
+    };
+
+    function createMobMesh(typeKey, isWorldBoss = false) {
+      const cfg = MOB_TYPES[typeKey], g = new THREE.Group(), s = cfg.scale * (isWorldBoss ? 1.25 : 1);
+      if (typeKey === 'slime' || typeKey === 'slime_dark') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.75 * s, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65), new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.25, transparent: true, opacity: 0.88 }));
+        body.scale.set(1.15, 0.9, 1.15); body.position.y = 0.05;
+        const eG = new THREE.SphereGeometry(0.1 * s, 8, 8), eM = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const e1 = new THREE.Mesh(eG, eM); e1.position.set(-0.24 * s, 0.35 * s, 0.62 * s); const e2 = e1.clone(); e2.position.x = 0.24 * s; g.add(body, e1, e2);
+      } else if (typeKey === 'wolf') {
+        const mat = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.8 });
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32 * s, 0.7 * s, 4, 10), mat); body.rotation.x = Math.PI / 2; body.position.y = 0.58 * s;
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.28 * s, 0.58 * s, 8), mat); head.rotation.x = Math.PI / 2; head.position.set(0, 0.78 * s, 0.62 * s);
+        const eM = new THREE.MeshBasicMaterial({ color: 0xfef08a }), eG = new THREE.SphereGeometry(0.05 * s, 6, 6);
+        const e1 = new THREE.Mesh(eG, eM); e1.position.set(-0.12 * s, 0.85 * s, 0.68 * s); const e2 = e1.clone(); e2.position.x = 0.12 * s; g.add(body, head, e1, e2);
+      } else if (typeKey === 'crystal_w') {
+        const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.75 * s, 0), new THREE.MeshStandardMaterial({ color: cfg.color, emissive: 0x7e22ce, emissiveIntensity: 0.55, roughness: 0.2 })); body.position.y = 1.25 * s; g.add(body);
+      } else {
+        const mat = new THREE.MeshStandardMaterial({ color: isWorldBoss ? 0x7c2d12 : cfg.color, roughness: 0.65, flatShading: true });
+        const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68 * s, 1), mat); torso.position.y = 1.25 * s;
+        const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36 * s, 1), mat); head.position.y = 2.05 * s;
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.18 * s, 8, 8), new THREE.MeshBasicMaterial({ color: cfg.isBoss ? 0xfacc15 : 0x38bdf8 })); core.position.set(0, 1.3 * s, 0.55 * s); g.add(torso, head, core);
+        if (cfg.isBoss) {
+          const hornMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.6 });
+          for (const side of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.12 * s, 0.55 * s, 7), hornMat); horn.position.set(side * 0.32 * s, 2.35 * s, 0); horn.rotation.z = side * -0.45; g.add(horn); }
+          if (isWorldBoss) { const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 45, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.25 })); beam.position.y = 22.5; g.add(beam); }
+        }
+      }
+      const barBg = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.14), new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide })); barBg.position.y = 2.4 * s;
+      const barFg = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.10), new THREE.MeshBasicMaterial({ color: cfg.isBoss ? 0xfacc15 : 0xef4444, side: THREE.DoubleSide })); barFg.position.set(0, 2.4 * s, 0.01);
+      g.add(barBg, barFg); g.userData.hpBarFg = barFg; g.userData.hpBarBg = barBg;
+      g.traverse(o => { if (o.isMesh && o !== barBg && o !== barFg) o.castShadow = true; }); return g;
+    }
+
+    function spawnMob(typeKey, x, z, level = 1, customName = null, isWorldBoss = false) {
+      const cfg = MOB_TYPES[typeKey], mult = (1 + (level - 1) * 0.35) * (isWorldBoss ? 1.4 : 1), maxHp = Math.round(cfg.hp * mult);
+      const mesh = createMobMesh(typeKey, isWorldBoss), y = getTerrainHeight(x, z); mesh.position.set(x, y, z); scene.add(mesh);
+      const mob = { typeKey, name: customName || cfg.name, level, hp: maxHp, maxHp, atk: Math.round(cfg.atk * (1 + (level - 1) * 0.25)), xp: Math.round(cfg.xp * (1 + (level - 1) * 0.3) * (isWorldBoss ? 1.6 : 1)), gold: Math.round(cfg.gold * (1 + (level - 1) * 0.25) * (isWorldBoss ? 1.5 : 1)), drop: cfg.drop, speed: cfg.speed, isBoss: !!cfg.isBoss, isWorldBoss, radius: 0.85 * cfg.scale, x, y, z, atkCd: 0, projCd: 2.0, wanderT: 0, wx: x, wz: z, mesh };
+      mobs.push(mob);
+      if (mob.isBoss && !isWorldBoss) { document.getElementById('boss-bar-wrap').classList.add('active'); document.getElementById('boss-name').textContent = `👑 ${mob.name} (Lv. ${mob.level})`; updateBossBar(mob); }
+      return mob;
+    }
+    function clearAllMobs() { mobs.forEach(m => scene.remove(m.mesh)); mobs.length = 0; enemyProjectiles.forEach(p => scene.remove(p.mesh)); enemyProjectiles.length = 0; }
+    function spawnWildMobsAroundPlayer() {
+      if (worldState.inDungeon || mobs.length >= 16) return;
+      const angle = Math.random() * Math.PI * 2, dist = 20 + Math.random() * 28, mx = player.x + Math.cos(angle) * dist, mz = player.z + Math.sin(angle) * dist, dHome = Math.hypot(mx, mz);
+      if (dHome < SCHOOL_SAFE_RADIUS + 4) return;
+      const my = getTerrainHeight(mx, mz); if (my < -1.5) return;
+      if (dHome > 110 && !mobs.some(m => m.isWorldBoss) && Math.random() < 0.08) { spawnMob('boss', mx, mz, Math.max(6, Math.floor(dHome / 20)), 'Raksasa Penjaga Alam Liar', true); showToast('⚠️ World Boss muncul di kejauhan! Cari pilar cahaya emas!'); return; }
+      const bm = getBiome(mx, mz); let type = 'slime', lv = Math.max(1, Math.floor((dHome - 45) / 22) + 1) + (worldState.timeMode === 1 ? 1 : 0);
+      if (bm === 'forest') type = Math.random() < 0.55 ? 'wolf' : 'slime'; else if (bm === 'highlands') type = Math.random() < 0.65 ? 'golem' : 'wolf'; else if (bm === 'crystal') type = Math.random() < 0.7 ? 'crystal_w' : 'golem';
+      spawnMob(type, mx, mz, lv);
+    }
+
+    function spawnFloatText(worldPos, text, color = '#facc15') {
+      const v = worldPos.clone().project(camera); if (v.z > 1) return;
+      const el = document.createElement('div'); el.className = 'float-dmg'; el.textContent = text; el.style.color = color;
+      el.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px'; el.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      document.getElementById('float-layer').appendChild(el); setTimeout(() => el.remove(), 860);
+    }
+    function spawnParticles(pos, color, count = 10) {
+      const mat = getParticleMat(color);
+      for (let i = 0; i < count; i++) { const m = new THREE.Mesh(PARTICLE_GEO, mat); m.position.copy(pos); scene.add(m); particles.push({ mesh: m, life: 0.45, vx: (Math.random() - 0.5) * 7, vy: 2 + Math.random() * 4, vz: (Math.random() - 0.5) * 7 }); }
+    }
+    function spawnProjectile(origin, dir, speed, dmg, color, isArrow = false, piercing = false) {
+      const mesh = isArrow ? new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), new THREE.MeshBasicMaterial({ color })) : new THREE.Mesh(new THREE.SphereGeometry(piercing ? 0.38 : 0.22, 10, 10), new THREE.MeshBasicMaterial({ color }));
+      if (isArrow) mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      mesh.position.copy(origin); scene.add(mesh); projectiles.push({ mesh, dir: dir.clone().normalize(), speed, dmg, color, life: 2.2, isArrow, piercing, hitSet: new Set() });
+    }
+    function checkAchievements() {
+      let gained = false;
+      ACHIEVEMENTS.forEach(a => { if (!player.achievements.includes(a.id) && a.check(player)) { player.achievements.push(a.id); gained = true; playSfx('lvl'); showToast(`🏅 Gelar Baru: ${a.title} (${a.bonus})!`); } });
+      if (gained) { recalcStats(false); updateHUD(); saveGame(); }
+    }
+    function damageMob(mob, rawDmg, isCrit = false) {
+      const dmg = Math.max(1, Math.round(rawDmg * (isCrit ? 1.55 : 1)));
+      mob.hp -= dmg; playSfx('hit');
+      spawnFloatText(new THREE.Vector3(mob.x, mob.y + 1.8, mob.z), (isCrit ? 'CRIT! ' : '') + `-${dmg}`, isCrit ? '#facc15' : '#f87171');
+      spawnParticles(new THREE.Vector3(mob.x, mob.y + 1.0, mob.z), isCrit ? 0xfacc15 : 0xef4444, 7);
+      const ratio = Math.max(0, mob.hp / mob.maxHp); mob.mesh.userData.hpBarFg.scale.x = Math.max(0.001, ratio); mob.mesh.userData.hpBarFg.position.x = -(1 - ratio) * 0.57;
+      if (mob.isBoss && !mob.isWorldBoss) updateBossBar(mob);
+      if (mob.hp <= 0) onMobDefeated(mob);
+    }
+    function onMobDefeated(mob) {
+      scene.remove(mob.mesh); const idx = mobs.indexOf(mob); if (idx >= 0) mobs.splice(idx, 1);
+      player.kills++; player.gold += mob.gold; player.mats[mob.drop] = (player.mats[mob.drop] || 0) + (mob.isBoss ? 2 : 1);
+      if (mob.typeKey === 'slime' || mob.typeKey === 'slime_dark') player.quests.slime++;
+      if (mob.isBoss) { player.bossKills++; player.quests.boss++; if (!mob.isWorldBoss) { document.getElementById('boss-bar-wrap').classList.remove('active'); onDungeonBossCleared(); } else showToast('👑 World Boss Tumbang! +2 Inti Bos!'); }
+      gainXP(mob.xp); checkAchievements(); showToast(`+${mob.xp} XP, +${mob.gold} Gold, +1 ${MAT_LABELS[mob.drop]}`);
+      if (worldState.inDungeon && mobs.length === 0) {
+        if (worldState.dungeonWave === 1) {
+          worldState.dungeonWave = 2; document.getElementById('zone-banner').textContent = `⚔️ Dungeon Tier ${worldState.dungeonTier} • Gelombang 2`;
+          const lv = worldState.dungeonTier === 1 ? 3 : (worldState.dungeonTier === 2 ? 6 : 10);
+          for (let i = 0; i < 4; i++) { const ang = (i / 4) * Math.PI * 2 + 0.4; spawnMob(worldState.dungeonTier === 1 ? 'wolf' : 'golem', Math.cos(ang) * 10, Math.sin(ang) * 10 - 3, lv); }
+          showToast('🔥 Gelombang 2 datang!');
+        } else if (!worldState.dungeonBossSpawned) {
+          worldState.dungeonBossSpawned = true;
+          const bN = { 1: 'Raja Slime Bayangan', 2: 'Golem Penjaga Purba', 3: 'Ksatria Kristal Kegelapan' }, bLv = worldState.dungeonTier === 1 ? 4 : (worldState.dungeonTier === 2 ? 8 : 13);
+          document.getElementById('zone-banner').textContent = `👑 Dungeon Tier ${worldState.dungeonTier} • BOSS!`;
+          spawnMob('boss', 0, -10, bLv, bN[worldState.dungeonTier]); showToast('⚠️ BOSS DUNGEON MUNCUL!');
+        }
+      }
+      updateHUD(); saveGame();
+    }
+    function onDungeonBossCleared() {
+      worldState.dungeonCleared = true; const chest = createTreasureChestMesh(); chest.position.set(0, 0, -8); dungeonGroup.add(chest);
+      dungeonChest = { x: 0, z: -8, mesh: chest, opened: false }; showToast('🎉 Boss dikalahkan! Buka Peti Harta!');
+    }
+    function gainXP(amount) {
+      player.xp += amount;
+      while (player.xp >= player.xpNext) {
+        player.xp -= player.xpNext; player.level++; player.statPoints += 3; player.xpNext = Math.round(player.xpNext * 1.42);
+        recalcStats(true); playSfx('lvl'); showToast(`🌟 LEVEL UP! Lv.${player.level} (+3 Poin Status!)`);
+        if (player.level === 4) showToast('🔥 Skill Ultimate [F] telah TERBUKA!'); checkAchievements(); updateLeaderboardEntry();
+      }
+    }
+    function recalcStats(fullHeal = false) {
+      const arm = ITEM_DB[player.equipped.armor] || ITEM_DB.arm_1, achHp = (player.achievements.includes('ach_boss') ? 40 : 0) + (player.achievements.includes('ach_lv10') ? 80 : 0);
+      player.maxHp = 110 + (player.level - 1) * 28 + (player.role === 'knight' ? 35 : 0) + (arm.bonusHp || 0) + (player.stats.vit * 18) + achHp;
+      player.maxMp = 65 + (player.level - 1) * 14 + (player.role === 'magic' ? 40 : 15) + (player.stats.intel * 10);
+      if (fullHeal) { player.hp = player.maxHp; player.mp = player.maxMp; } else { player.hp = Math.min(player.hp, player.maxHp); player.mp = Math.min(player.mp, player.maxMp); }
+    }
+    function getWeaponAtk(wpnId) { const w = ITEM_DB[wpnId]; return w ? w.atk + ((player.upgrades && player.upgrades[wpnId]) || 0) * 6 : 15; }
+    function getPlayerAtk() {
+      const base = getWeaponAtk(player.equipped.weapon), st = player.role === 'magic' ? player.stats.intel * 4 : (player.role === 'knight' ? player.stats.str * 4 : (player.stats.str * 2 + player.stats.agi * 2));
+      const ach = (player.achievements.includes('ach_slime') ? 4 : 0) + (player.achievements.includes('ach_forge') ? 6 : 0) + (player.achievements.includes('ach_lv10') ? 8 : 0);
+      return Math.round((base + (player.level - 1) * 4 + st + ach) * (performance.now() < player.buffs.atkUntil ? 1.25 : 1.0));
+    }
+    function getLookDir() { return new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ')); }
+
+    function performAttack() {
+      if (!player.started || worldState.modalOpen || player.atkCd > 0) return;
+      if (player.onBike) toggleBike();
+      const wpn = ITEM_DB[player.equipped.weapon]; fpvSwingT = 1.0; const look = getLookDir();
+      for (let i = worldNodes.length - 1; i >= 0; i--) {
+        const n = worldNodes[i], dx = n.x - player.x, dz = n.z - player.z, dist = Math.hypot(dx, dz);
+        if (dist < 4.3 && (dx * look.x + dz * look.z) / (dist || 1) > 0.6) {
+          n.hp -= 15; playSfx('hit'); spawnParticles(new THREE.Vector3(n.x, n.y + 1.0, n.z), 0x84cc16, 6);
+          if (n.hp <= 0) { if (n.mesh.parent) n.mesh.parent.remove(n.mesh); worldNodes.splice(i, 1); player.mats[n.type] = (player.mats[n.type] || 0) + 2; if (n.type === 'crystal') player.quests.crystal += 2; gainXP(14); showToast(`+2 ${MAT_LABELS[n.type]} & +14 XP`); updateHUD(); saveGame(); }
+          player.atkCd = 0.34; return;
+        }
+      }
+      const atk = getPlayerAtk(), isCrit = Math.random() < (0.16 + player.stats.agi * 0.02);
+      if (wpn.role === 'knight') {
+        player.atkCd = Math.max(0.26, 0.42 - player.stats.agi * 0.01); playSfx('sword'); let hit = false;
+        for (const m of [...mobs]) { const dx = m.x - player.x, dz = m.z - player.z, dist = Math.hypot(dx, dz); if (dist <= 3.8 + m.radius && ((dx * look.x + dz * look.z) / (dist || 1) > 0.2 || dist < 1.8)) { damageMob(m, atk, isCrit); hit = true; } }
+        if (!hit) spawnParticles(new THREE.Vector3(player.x + look.x * 2, player.y + 1.3, player.z + look.z * 2), wpn.glow || 0xffffff, 4);
+      } else if (wpn.role === 'magic') {
+        player.atkCd = Math.max(0.28, 0.45 - player.stats.agi * 0.01); playSfx('magic');
+        spawnProjectile(new THREE.Vector3(player.x, player.y + 1.45, player.z).addScaledVector(look, 0.8), look, 29, atk, wpn.glow || 0x38bdf8, false);
+      } else {
+        player.atkCd = Math.max(0.24, 0.38 - player.stats.agi * 0.01); playSfx('bow');
+        spawnProjectile(new THREE.Vector3(player.x, player.y + 1.45, player.z).addScaledVector(look, 0.8), look, 39, atk, 0xfde047, true);
+      }
+    }
+    function performSkill() {
+      if (!player.started || worldState.modalOpen || player.skillCd > 0) return;
+      if (player.onBike) toggleBike();
+      const wpn = ITEM_DB[player.equipped.weapon], cost = wpn.mpCost || 14;
+      if (player.mp < cost) { showToast('Mana tidak cukup!'); return; }
+      player.mp -= cost; player.skillCd = 3.0; fpvSwingT = 1.0; const atk = getPlayerAtk(), look = getLookDir();
+      if (wpn.role === 'knight') { playSfx('sword'); spawnParticles(new THREE.Vector3(player.x, player.y + 1.1, player.z), 0xfacc15, 18); for (const m of [...mobs]) if (Math.hypot(m.x - player.x, m.z - player.z) <= 5.6) damageMob(m, atk * 1.8, true); showToast('⚔️ Tebasan Gelombang!'); }
+      else if (wpn.role === 'magic') { playSfx('magic'); const bp = new THREE.Vector3(player.x + look.x * 6, player.y + 1.2, player.z + look.z * 6); spawnParticles(bp, wpn.glow || 0xc084fc, 24); for (const m of [...mobs]) if (Math.hypot(m.x - bp.x, m.z - bp.z) <= 6.2) damageMob(m, atk * 1.9, true); showToast('📖 Ledakan Cahaya Nova!'); }
+      else { playSfx('bow'); const o = new THREE.Vector3(player.x, player.y + 1.45, player.z).addScaledVector(look, 0.8); for (const sp of [-0.13, 0, 0.13]) spawnProjectile(o, look.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), sp), 41, Math.round(atk * 1.12), 0xfde047, true); showToast('🏹 Hujan Tiga Panah!'); }
+      updateHUD();
+    }
+    function performUltimate() {
+      if (!player.started || worldState.modalOpen || player.ultCd > 0) return;
+      if (player.level < 4) { showToast('Ultimate terbuka di Level 4!'); return; }
+      if (player.onBike) toggleBike();
+      if (player.mp < 28) { showToast('Butuh 28 MP untuk Ultimate!'); return; }
+      player.mp -= 28; player.ultCd = 9.0; fpvSwingT = 1.0; const atk = getPlayerAtk(), look = getLookDir(), wpn = ITEM_DB[player.equipped.weapon];
+      if (wpn.role === 'knight') { playSfx('lvl'); player.buffs.shieldUntil = performance.now() + 8000; player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.2)); spawnParticles(new THREE.Vector3(player.x, player.y + 1.2, player.z), 0xfacc15, 28); for (const m of [...mobs]) if (Math.hypot(m.x - player.x, m.z - player.z) <= 7.0) damageMob(m, atk * 2.5, true); showToast('🛡️ ULTIMATE: Perisai Surya!'); }
+      else if (wpn.role === 'magic') { playSfx('magic'); const c = new THREE.Vector3(player.x + look.x * 8, player.y + 1.2, player.z + look.z * 8); for (let i = 0; i < 5; i++) spawnProjectile(new THREE.Vector3(c.x + (Math.random() - 0.5) * 5, c.y + 10 + i * 2, c.z + (Math.random() - 0.5) * 5), new THREE.Vector3(0, -1, 0), 22, Math.round(atk * 1.4), 0xf97316, false, true); for (const m of [...mobs]) if (Math.hypot(m.x - c.x, m.z - c.z) <= 7.5) damageMob(m, atk * 2.2, true); spawnParticles(c, 0xf97316, 26); showToast('☄️ ULTIMATE: Hujan Meteor!'); }
+      else { playSfx('bow'); spawnProjectile(new THREE.Vector3(player.x, player.y + 1.45, player.z).addScaledVector(look, 0.8), look, 48, Math.round(atk * 2.9), 0x38bdf8, true, true); showToast('⚡ ULTIMATE: Panah Halilintar!'); }
+      updateHUD();
+    }
+    function performDash() {
+      if (!player.started || worldState.modalOpen || player.dashCd > 0) return;
+      player.dashCd = 2.2; player.buffs.dashUntil = performance.now() + 450;
+      const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), res = resolveSchoolCollision(player.x + fx * 6.5, player.z + fz * 6.5);
+      player.x = res.x; player.z = res.z; updateChunks(); spawnParticles(new THREE.Vector3(player.x, player.y + 0.8, player.z), 0x38bdf8, 8); playSfx('bow');
+    }
+    function toggleBike() {
+      if (!player.hasBike) { showToast('Buka Sepeda Petualang lewat Misi 2 atau Workshop!'); return; }
+      if (worldState.inDungeon) { showToast('Tidak bisa naik sepeda di dalam Dungeon!'); return; }
+      player.onBike = !player.onBike; showToast(player.onBike ? '🚲 Naik Sepeda Petualang!' : '🚶 Turun dari Sepeda.');
+    }
+// =========================================================================
+    // 8. INTERAKSI & MODALS (TAS, CRAFT + TEMPA, KANTIN, STATUS, MAP, LB)
+    // =========================================================================
+    let nearestInteract = null;
+    function findNearestInteract() {
+      if (worldState.inDungeon) {
+        if (dungeonChest && !dungeonChest.opened && Math.hypot(player.x - dungeonChest.x, player.z - dungeonChest.z) < 4.0) return { type: 'chest', label: '[E] Buka Peti Harta Boss!' };
+        if (dungeonExitPortal && Math.hypot(player.x - dungeonExitPortal.position.x, player.z - dungeonExitPortal.position.z) < 4.0) return { type: 'exit_dg', label: '[E] Keluar dari Dungeon' };
+        return null;
+      }
+      for (const ch of worldChests) if (!ch.opened && Math.hypot(player.x - ch.x, player.z - ch.z) < 3.8) return { type: 'wild_chest', chest: ch, label: '[E] Buka Peti Petualang!' };
+      for (const npc of schoolNPCs) if (Math.hypot(player.x - npc.x, player.z - npc.z) < 4.0) return { type: 'npc', npc, label: `[E] Bicara ke ${npc.name}` };
+      for (const p of worldPortals) if (Math.hypot(player.x - p.x, player.z - p.z) < 4.5) return { type: 'portal', portal: p, label: `[E] Masuk ${p.name}` };
+      return null;
+    }
+
+    function triggerInteract() {
+      if (!nearestInteract) return;
+      if (nearestInteract.type === 'portal') enterDungeon(nearestInteract.portal.tier);
+      else if (nearestInteract.type === 'exit_dg') exitDungeon();
+      else if (nearestInteract.type === 'chest') {
+        dungeonChest.opened = true; dungeonChest.mesh.visible = false;
+        const g = 140 * worldState.dungeonTier; player.gold += g; player.mats.crystal += 3; player.mats.core += 1; gainXP(180 * worldState.dungeonTier);
+        showToast(`💎 Peti Boss: +${g} Gold, +3 Kristal, +1 Inti Bos!`); updateHUD(); saveGame();
+      } else if (nearestInteract.type === 'wild_chest') {
+        const ch = nearestInteract.chest; ch.opened = true; ch.mesh.visible = false;
+        player.gold += 55; player.mats.iron += 2; player.mats.crystal += 1; gainXP(75);
+        playSfx('lvl'); showToast('🎁 Peti Alam Liar: +55 Gold, +2 Besi, +1 Kristal, +75 XP!'); updateHUD(); saveGame();
+      } else if (nearestInteract.type === 'npc') {
+        const id = nearestInteract.npc.id;
+        if (id === 'healer') { player.hp = player.maxHp; player.mp = player.maxMp; playSfx('lvl'); showToast('💚 Bu Rina (UKS): HP & Mana pulih 100%!'); updateHUD(); }
+        else if (id === 'smith') openModal('craft');
+        else if (id === 'quest') openModal('quest');
+        else if (id === 'library') openModal('stat');
+        else if (id === 'canteen') openModal('canteen');
+      }
+    }
+
+    const modalBackdrop = document.getElementById('modal-backdrop'), modalTitle = document.getElementById('modal-title'), modalBody = document.getElementById('modal-body');
+    function closeModal() { worldState.modalOpen = false; modalBackdrop.classList.remove('active'); }
+    document.getElementById('modal-close').onclick = closeModal;
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
+
+    function openModal(tab) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      worldState.modalOpen = true; modalBackdrop.classList.add('active');
+
+      if (tab === 'inv') {
+        modalTitle.textContent = `🎒 Tas & Perlengkapan (${player.name} • Lv.${player.level})`;
+        const matHtml = Object.entries(MAT_LABELS).map(([k, l]) => `<span class="mat-chip">${l}: ${player.mats[k] || 0}</span>`).join('');
+        let html = `<div class="mat-bar">${matHtml}<span class="mat-chip">🪙 Gold: ${player.gold}</span></div><div class="item-grid" style="margin-top:12px;">`;
+        player.inventory.forEach(id => {
+          const it = ITEM_DB[id]; if (!it) return;
+          const isEq = player.equipped[it.slot] === id, lvOk = player.level >= it.reqLevel, roleOk = !it.role || it.role === player.role, upg = (player.upgrades && player.upgrades[id]) || 0;
+          const stat = it.slot === 'weapon' ? `ATK +${getWeaponAtk(id)} • ${ROLES[it.role].label}` : `DEF +${it.def} • HP +${it.bonusHp}`;
+          html += `<div class="rpg-card ${isEq ? 'equipped' : ''} ${!lvOk ? 'locked' : ''}"><div class="rc-head"><span class="rc-name">${it.ico} ${it.name}${upg > 0 ? ' +' + upg : ''}</span><span class="tier-badge tier-${it.tier}">Lv.${it.reqLevel}</span></div><div class="rc-stat">${stat}<br/>${it.desc}</div><button class="rc-btn" data-equip="${id}" ${isEq || !lvOk || !roleOk ? 'disabled' : ''}>${isEq ? '✓ Dipakai' : (!lvOk ? `Butuh Lv.${it.reqLevel}` : (!roleOk ? `Khusus ${ROLES[it.role].label}` : 'Pakai Item'))}</button></div>`;
+        });
+        modalBody.innerHTML = html + '</div>';
+        modalBody.querySelectorAll('[data-equip]').forEach(b => b.onclick = () => {
+          const it = ITEM_DB[b.dataset.equip]; player.equipped[it.slot] = it.id; recalcStats(false); rebuildPlayerWeaponsAndAvatar(); updateHUD(); updateLeaderboardEntry(); saveGame(); openModal('inv');
+        });
+      }
+      else if (tab === 'craft') {
+        modalTitle.textContent = '🔨 Workshop Pak Febri (Craft, Tempa +5 & Sepeda)';
+        const matHtml = Object.entries(MAT_LABELS).map(([k, l]) => `<span class="mat-chip">${l}: ${player.mats[k] || 0}</span>`).join('');
+        const eqId = player.equipped.weapon, eqWpn = ITEM_DB[eqId], eqUpg = (player.upgrades && player.upgrades[eqId]) || 0;
+        const uIron = 2 + eqUpg * 2, uGold = 30 + eqUpg * 25, canUpg = eqUpg < 5 && player.mats.iron >= uIron && player.gold >= uGold;
+        let html = `<div class="mat-bar">${matHtml}<span class="mat-chip">🪙 Gold: ${player.gold}</span></div>
+          <div class="stat-row" style="margin-top:10px;"><div><div style="font-weight:800;font-size:13.5px;">✨ Tempa: ${eqWpn.ico} ${eqWpn.name} <span style="color:#facc15">(+${eqUpg}/+5)</span></div><div style="font-size:11px;color:#94a3b8;">+6 ATK/tempa! Biaya: ⛓️${uIron} Besi &amp; 🪙${uGold}G</div></div><button class="rc-btn upgrade" id="btn-upg-wpn" ${!canUpg ? 'disabled' : ''}>${eqUpg >= 5 ? 'MAX +5' : 'Tempa +1'}</button></div>
+          <div class="stat-row" style="margin-top:8px;"><div><div style="font-weight:800;font-size:13.5px;">🚲 Sepeda Petualang</div><div style="font-size:11px;color:#94a3b8;">Tekan [V] kecepatan x1.8! Biaya: 🪵4, ⛓️3, 🪙40G</div></div><button class="rc-btn craft" id="btn-buy-bike" ${player.hasBike || player.mats.wood < 4 || player.mats.iron < 3 || player.gold < 40 ? 'disabled' : ''}>${player.hasBike ? '✓ Dimiliki' : 'Rakit Sepeda'}</button></div>
+          <div class="item-grid" style="margin-top:12px;">`;
+        RECIPES.forEach((rec, idx) => {
+          const isP = !!rec.potion, it = isP ? null : ITEM_DB[rec.out], owned = !isP && player.inventory.includes(rec.out);
+          const ok = Object.entries(rec.cost).every(([m, a]) => (player.mats[m] || 0) >= a), costS = Object.entries(rec.cost).map(([m, a]) => `${MAT_LABELS[m]} ${a}`).join(' • ');
+          const reqS = isP ? 'Habis Pakai' : `Syarat: Lv.${it.reqLevel}${it.role ? ' (' + ROLES[it.role].label + ')' : ''}`;
+          const stS = isP ? `Dapat x${rec.qty}` : (it.slot === 'weapon' ? `ATK +${it.atk}` : `DEF +${it.def}, HP +${it.bonusHp}`);
+          html += `<div class="rpg-card ${it && player.level < it.reqLevel ? 'locked' : ''}"><div class="rc-head"><span class="rc-name">${isP ? '🧪 ' + rec.name : it.ico + ' ' + it.name}</span>${it ? `<span class="tier-badge tier-${it.tier}">Lv.${it.reqLevel}</span>` : ''}</div><div class="rc-stat">${stS} • ${reqS}<br/>Bahan: ${costS}</div><button class="rc-btn craft" data-craft="${idx}" ${owned || !ok ? 'disabled' : ''}>${owned ? '✓ Dimiliki' : (ok ? 'Tempa / Craft' : 'Bahan Kurang')}</button></div>`;
+        });
+        modalBody.innerHTML = html + '</div>';
+        document.getElementById('btn-upg-wpn').onclick = () => { if (canUpg) { player.mats.iron -= uIron; player.gold -= uGold; player.upgrades[eqId] = eqUpg + 1; playSfx('lvl'); rebuildPlayerWeaponsAndAvatar(); checkAchievements(); showToast(`✨ ${eqWpn.name} +${player.upgrades[eqId]}!`); updateHUD(); saveGame(); openModal('craft'); } };
+        document.getElementById('btn-buy-bike').onclick = () => { if (!player.hasBike && player.mats.wood >= 4 && player.mats.iron >= 3 && player.gold >= 40) { player.mats.wood -= 4; player.mats.iron -= 3; player.gold -= 40; player.hasBike = true; playSfx('lvl'); showToast('🚲 Sepeda dirakit! Tekan [V]'); updateHUD(); saveGame(); openModal('craft'); } };
+        modalBody.querySelectorAll('[data-craft]').forEach(b => b.onclick = () => {
+          const rec = RECIPES[Number(b.dataset.craft)];
+          for (const [m, a] of Object.entries(rec.cost)) player.mats[m] -= a;
+          if (rec.potion === 'hp') player.potHp += rec.qty; else if (rec.potion === 'mp') player.potMp += rec.qty;
+          else { player.inventory.push(rec.out); const it = ITEM_DB[rec.out]; if (player.level >= it.reqLevel && (!it.role || it.role === player.role)) { player.equipped[it.slot] = rec.out; recalcStats(false); rebuildPlayerWeaponsAndAvatar(); } }
+          playSfx('lvl'); showToast('🔨 Item berhasil dibuat!'); updateHUD(); saveGame(); openModal('craft');
+        });
+      }
+      else if (tab === 'canteen') {
+        modalTitle.textContent = '🍛 Kantin Bu Dewi (Makanan & Jual Bahan)';
+        let html = `<div class="mat-bar"><span class="mat-chip">🪙 Gold: ${player.gold}</span></div><div class="item-grid" style="margin-top:10px;">
+          <div class="rpg-card"><div class="rc-head"><span class="rc-name">🍛 Nasi Goreng Mutu</span><span class="tier-badge tier-uncommon">35G</span></div><div class="rc-stat">+25% ATK (90s) &amp; +40 HP.</div><button class="rc-btn" data-buy="nasgor" ${player.gold < 35 ? 'disabled' : ''}>Beli</button></div>
+          <div class="rpg-card"><div class="rc-head"><span class="rc-name">🧊 Es Teh Segar</span><span class="tier-badge tier-uncommon">25G</span></div><div class="rc-stat">+25% Kecepatan (90s) &amp; +35 MP.</div><button class="rc-btn" data-buy="esteh" ${player.gold < 25 ? 'disabled' : ''}>Beli</button></div>
+          <div class="rpg-card"><div class="rc-head"><span class="rc-name">🧪 Jamu HP (+75)</span><span class="tier-badge tier-basic">20G</span></div><div class="rc-stat">Tambah 1 Jamu HP.</div><button class="rc-btn" data-buy="hp" ${player.gold < 20 ? 'disabled' : ''}>Beli</button></div>
+          <div class="rpg-card"><div class="rc-head"><span class="rc-name">💧 Elixir MP (+60)</span><span class="tier-badge tier-basic">20G</span></div><div class="rc-stat">Tambah 1 Elixir MP.</div><button class="rc-btn" data-buy="mp" ${player.gold < 20 ? 'disabled' : ''}>Beli</button></div>
+        </div><div style="margin-top:12px;font-weight:800;font-size:13px;">💰 Jual Material:</div><div class="mat-bar" style="margin-top:6px;">`;
+        Object.entries(MAT_LABELS).forEach(([k, l]) => { html += `<button class="rc-btn sell" data-sell="${k}" ${(player.mats[k] || 0) < 1 ? 'disabled' : ''}>Jual 1 ${l} (+${MAT_PRICES[k]}G) [${player.mats[k] || 0}]</button>`; });
+        modalBody.innerHTML = html + '</div>';
+        modalBody.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+          const t = b.dataset.buy;
+          if (t === 'nasgor' && player.gold >= 35) { player.gold -= 35; player.buffs.atkUntil = performance.now() + 90000; player.hp = Math.min(player.maxHp, player.hp + 40); showToast('🍛 +25% ATK aktif!'); }
+          if (t === 'esteh' && player.gold >= 25) { player.gold -= 25; player.buffs.spdUntil = performance.now() + 90000; player.mp = Math.min(player.maxMp, player.mp + 35); showToast('🧊 +25% Speed aktif!'); }
+          if (t === 'hp' && player.gold >= 20) { player.gold -= 20; player.potHp++; } if (t === 'mp' && player.gold >= 20) { player.gold -= 20; player.potMp++; }
+          playSfx('lvl'); updateHUD(); saveGame(); openModal('canteen');
+        });
+        modalBody.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { const k = b.dataset.sell; if ((player.mats[k] || 0) > 0) { player.mats[k]--; player.gold += MAT_PRICES[k]; updateHUD(); saveGame(); openModal('canteen'); } });
+      }
+      else if (tab === 'stat') {
+        modalTitle.textContent = `✨ Status, Gelar & Backup Save (Poin: ${player.statPoints})`;
+        const defs = [{ k: 'str', n: '💪 STR (Fisik)', d: 'Naikkan damage Knight & Archer.' }, { k: 'intel', n: '🔮 INT (Sihir)', d: 'Naikkan damage Magic & +10 MP.' }, { k: 'vit', n: '❤️ VIT (HP)', d: '+18 Max HP per poin.' }, { k: 'agi', n: '⚡ AGI (Lincah)', d: 'Kecepatan & +2% Crit.' }];
+        let html = `<div class="mat-bar"><span class="mat-chip">⚔️ ATK: ${getPlayerAtk()}</span><span class="mat-chip">🛡️ DEF: ${ITEM_DB[player.equipped.armor]?.def || 0}</span><span class="mat-chip">🤖 Pet: ${player.hasPet ? 'Aktif' : 'Belum'}</span><span class="mat-chip">🚲 Sepeda: ${player.hasBike ? 'Ada [V]' : 'Belum'}</span></div><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">`;
+        defs.forEach(d => { html += `<div class="stat-row"><div><div style="font-weight:800;font-size:13.5px;">${d.n}: <span style="color:#facc15">${player.stats[d.k]}</span></div><div style="font-size:11px;color:#94a3b8;">${d.d}</div></div><button class="rc-btn" data-up="${d.k}" ${player.statPoints < 1 ? 'disabled' : ''}>+1 Upgrade</button></div>`; });
+        html += `</div><div style="margin-top:12px;font-weight:800;font-size:13px;">🏅 Gelar &amp; Pencapaian:</div><div class="item-grid" style="margin-top:6px;">`;
+        ACHIEVEMENTS.forEach(a => { const got = player.achievements.includes(a.id); html += `<div class="rpg-card ${got ? 'equipped' : 'locked'}"><div class="rc-head"><span class="rc-name">${a.title}</span><span class="tier-badge ${got ? 'tier-uncommon' : 'tier-basic'}">${got ? 'Terbuka' : 'Terkunci'}</span></div><div class="rc-stat">${a.desc}<br/><strong>Bonus:</strong> ${a.bonus}</div></div>`; });
+        html += `</div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;"><div style="display:flex;gap:6px;"><button class="hud-btn" id="btn-export-save">💾 Export JSON</button><button class="hud-btn" id="btn-import-save">📂 Import JSON</button></div><button class="hud-btn danger" id="btn-reset-char">🔄 Reset Karakter</button></div>`;
+        modalBody.innerHTML = html;
+        modalBody.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { if (player.statPoints > 0) { player.statPoints--; player.stats[b.dataset.up]++; recalcStats(false); playSfx('lvl'); updateHUD(); saveGame(); openModal('stat'); } });
+        document.getElementById('btn-export-save').onclick = () => { saveGame(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([localStorage.getItem(SAVE_KEY)], { type: 'application/json' })); a.download = `muturpg-${player.name}.json`; a.click(); };
+        document.getElementById('btn-import-save').onclick = () => document.getElementById('import-save-file').click();
+        document.getElementById('btn-reset-char').onclick = () => { if (confirm('Hapus progres karakter dan buat baru?')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
+      }
+      else if (tab === 'quest') {
+        modalTitle.textContent = '📜 Pak Fatur • Papan Misi';
+        const qList = [
+          { id: 'q1', title: 'Pembersihan Sekolah', desc: 'Kalahkan 4 Slime untuk dapat Robot Mutu-Bot!', prog: `${Math.min(4, player.quests.slime)} / 4`, done: player.quests.slime >= 4 && !player.quests.q1Claimed, claimed: !!player.quests.q1Claimed, reward: '🤖 Mutu-Bot + 120 XP + 50G' },
+          { id: 'q2', title: 'Pemburu Kristal', desc: 'Kumpulkan 4 Kristal untuk dapat Sepeda Petualang!', prog: `${Math.min(4, player.quests.crystal)} / 4`, done: player.quests.crystal >= 4 && !player.quests.q2Claimed, claimed: !!player.quests.q2Claimed, reward: '🚲 Sepeda + 220 XP + 90G' },
+          { id: 'q3', title: 'Penakluk Goa Bayangan', desc: 'Masuk Portal Dungeon & kalahkan Boss!', prog: `${Math.min(1, player.quests.boss)} / 1`, done: player.quests.boss >= 1 && !player.quests.q3Claimed, claimed: !!player.quests.q3Claimed, reward: '+400 XP, +200G, +1 Inti Bos' }
+        ];
+        let html = '<div class="item-grid">';
+        qList.forEach(q => { html += `<div class="rpg-card ${q.claimed ? 'equipped' : ''}"><div class="rc-head"><span class="rc-name">${q.title}</span><span class="tier-badge tier-rare">${q.prog}</span></div><div class="rc-stat">${q.desc}<br/><strong>Hadiah:</strong> ${q.reward}</div><button class="rc-btn" data-claim="${q.id}" ${!q.done ? 'disabled' : ''}>${q.claimed ? '✓ Selesai' : (q.done ? 'Klaim!' : 'Berjalan')}</button></div>`; });
+        modalBody.innerHTML = html + '</div>';
+        modalBody.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
+          const q = b.dataset.claim;
+          if (q === 'q1') { player.quests.q1Claimed = true; player.hasPet = true; player.gold += 50; gainXP(120); showToast('🤖 Mutu-Bot aktif!'); }
+          if (q === 'q2') { player.quests.q2Claimed = true; player.hasBike = true; player.gold += 90; gainXP(220); showToast('🚲 Sepeda terbuka! Tekan [V]'); }
+          if (q === 'q3') { player.quests.q3Claimed = true; player.gold += 200; player.mats.core += 1; gainXP(400); }
+          playSfx('lvl'); updateHUD(); saveGame(); openModal('quest');
+        });
+      }
+      else if (tab === 'map') {
+        modalTitle.textContent = '🗺️ Peta Dunia Open World';
+        modalBody.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;"><canvas id="full-map-cv" width="460" height="390" style="max-width:100%;border-radius:14px;border:2px solid #334155;background:#0f172a;"></canvas><div style="font-size:12px;color:#cbd5e1;">🏫 Kuning = SD Mutu • 🟣 Ungu = Dungeon • 🟨 Emas = Peti • 🔴 Merah = World Boss • 🔵 Biru = Kamu</div></div>`;
+        const cv = document.getElementById('full-map-cv'), cx2 = cv.getContext('2d'), W = cv.width, H = cv.height, sc = 1.1;
+        for (let px = 0; px < W; px += 6) for (let py = 0; py < H; py += 6) {
+          const wx = player.x + (px - W / 2) / sc, wz = player.z + (py - H / 2) / sc, bm = getBiome(wx, wz), ht = getTerrainHeight(wx, wz);
+          cx2.fillStyle = bm === 'school' ? '#ca8a04' : (ht < -1.5 ? '#0284c7' : (bm === 'crystal' ? '#581c87' : (bm === 'highlands' ? '#64748b' : (bm === 'forest' ? '#166534' : '#4d7c0f'))));
+          cx2.fillRect(px, py, 6, 6);
+        }
+        worldChests.forEach(c => { if (!c.opened) { cx2.fillStyle = '#facc15'; cx2.fillRect(W / 2 + (c.x - player.x) * sc - 3, H / 2 + (c.z - player.z) * sc - 3, 6, 6); } });
+        worldPortals.forEach(p => { cx2.fillStyle = '#c084fc'; cx2.beginPath(); cx2.arc(W / 2 + (p.x - player.x) * sc, H / 2 + (p.z - player.z) * sc, 6, 0, Math.PI * 2); cx2.fill(); });
+        mobs.forEach(m => { if (m.isWorldBoss) { cx2.fillStyle = '#ef4444'; cx2.beginPath(); cx2.arc(W / 2 + (m.x - player.x) * sc, H / 2 + (m.z - player.z) * sc, 7, 0, Math.PI * 2); cx2.fill(); } });
+        cx2.fillStyle = '#38bdf8'; cx2.beginPath(); cx2.arc(W / 2, H / 2, 6, 0, Math.PI * 2); cx2.fill();
+      }
+      else if (tab === 'lb') {
+        modalTitle.textContent = '🏆 Papan Peringkat Level Tertinggi';
+        const rows = getLeaderboardRows();
+        let html = `<table class="lb-table"><thead><tr><th>#</th><th>Nama</th><th>Role</th><th>Level</th><th>Monster</th><th>Senjata</th></tr></thead><tbody>`;
+        rows.forEach((r, i) => { html += `<tr class="${r.isMe ? 'lb-me' : ''}"><td>${i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : i + 1))}</td><td>${r.name} ${r.isMe ? '(Kamu)' : ''}</td><td>${ROLES[r.role]?.icon || ''} ${ROLES[r.role]?.label || r.role}</td><td><strong>Lv. ${r.level}</strong></td><td>${r.kills}</td><td>${r.weapon}</td></tr>`; });
+        modalBody.innerHTML = html + '</tbody></table>';
+      }
+    }
+
+    document.getElementById('import-save-file').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try { const d = JSON.parse(await f.text()); if (!d.name || !d.role) throw 0; applyLoadedSave(d); saveGame(); startGameSession(); closeModal(); showToast('📂 Save dimuat!'); } catch { alert('File JSON tidak valid!'); }
+      e.target.value = '';
+    });
+
+    function applyLoadedSave(d) {
+      Object.assign(player, d); player.upgrades = player.upgrades || {}; player.achievements = player.achievements || [];
+      player.stats = player.stats || { str: 0, intel: 0, agi: 0, vit: 0 }; player.buffs = { atkUntil: 0, spdUntil: 0, shieldUntil: 0, dashUntil: 0 };
+      player.x = 1.5; player.z = 22; player.y = 0; player.onBike = false;
+    }
+    function getLeaderboardRows() {
+      let list = [...DEFAULT_LB]; try { const s = JSON.parse(localStorage.getItem(LB_KEY) || '[]'); if (Array.isArray(s) && s.length) list = s; } catch {}
+      list = list.filter(x => !x.isMe); const eqId = player.equipped.weapon, upg = (player.upgrades && player.upgrades[eqId]) || 0;
+      list.push({ isMe: true, name: player.name, role: player.role, level: player.level, kills: player.kills, weapon: (ITEM_DB[eqId]?.name || '-') + (upg > 0 ? ` +${upg}` : '') });
+      return list.sort((a, b) => (b.level - a.level) || (b.kills - a.kills));
+    }
+    function updateLeaderboardEntry() { localStorage.setItem(LB_KEY, JSON.stringify(getLeaderboardRows())); }
+    function saveGame() {
+      if (!player.started) return;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        name: player.name, role: player.role, avatar: player.avatar, level: player.level, xp: player.xp, xpNext: player.xpNext,
+        statPoints: player.statPoints, stats: player.stats, hasPet: player.hasPet, hasBike: player.hasBike, upgrades: player.upgrades, achievements: player.achievements,
+        hp: player.hp, mp: player.mp, gold: player.gold, kills: player.kills, bossKills: player.bossKills, potHp: player.potHp, potMp: player.potMp, mats: player.mats, inventory: player.inventory, equipped: player.equipped, quests: player.quests
+      }));
+      updateLeaderboardEntry();
+    }
+
+    function showToast(msg) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; document.getElementById('toast-area').appendChild(el); setTimeout(() => el.remove(), 2850); }
+    function updateBossBar(mob) { document.getElementById('boss-hp').style.width = Math.max(0, (mob.hp / mob.maxHp) * 100) + '%'; document.getElementById('boss-hp-txt').textContent = `${Math.max(0, mob.hp)} / ${mob.maxHp}`; }
+
+    function updateHUD() {
+      document.getElementById('hud-name').textContent = player.name;
+      const ach = player.achievements.length ? ACHIEVEMENTS.find(a => a.id === player.achievements[player.achievements.length - 1]) : null;
+      document.getElementById('hud-title').textContent = ach ? ach.title : '🎓 Petualang SD Mutu';
+      document.getElementById('hud-lv').textContent = `Lv. ${player.level}`;
+      document.getElementById('bar-hp').style.width = `${(player.hp / player.maxHp) * 100}%`; document.getElementById('txt-hp').textContent = `${Math.ceil(player.hp)} / ${player.maxHp} HP`;
+      document.getElementById('bar-mp').style.width = `${(player.mp / player.maxMp) * 100}%`; document.getElementById('txt-mp').textContent = `${Math.ceil(player.mp)} / ${player.maxMp} MP`;
+      document.getElementById('bar-xp').style.width = `${(player.xp / player.xpNext) * 100}%`; document.getElementById('txt-xp').textContent = `${player.xp} / ${player.xpNext} XP`;
+      document.getElementById('hud-role').textContent = `${ROLES[player.role].icon} ${ROLES[player.role].label}`; document.getElementById('hud-gold').textContent = `🪙 ${player.gold} Gold`;
+      const wpn = ITEM_DB[player.equipped.weapon], upg = (player.upgrades && player.upgrades[wpn.id]) || 0;
+      document.getElementById('hb-wpn-ico').textContent = wpn.ico; document.getElementById('hb-wpn-lbl').textContent = wpn.name + (upg > 0 ? ` +${upg}` : '');
+      document.getElementById('hb-hp-qty').textContent = player.potHp; document.getElementById('hb-mp-qty').textContent = player.potMp;
+      document.getElementById('slot-ult').classList.toggle('locked', player.level < 4);
+      document.getElementById('slot-bike').classList.toggle('locked', !player.hasBike); document.getElementById('slot-bike').classList.toggle('active', player.onBike);
+      const dot = document.getElementById('stat-dot'); if (player.statPoints > 0) { dot.style.display = 'inline-block'; dot.textContent = player.statPoints; } else dot.style.display = 'none';
+      const bRow = document.getElementById('hud-buffs'), now = performance.now(); bRow.innerHTML = '';
+      if (now < player.buffs.atkUntil) bRow.innerHTML += `<span class="buff-pill">🍛 +25% ATK</span>`;
+      if (now < player.buffs.spdUntil) bRow.innerHTML += `<span class="buff-pill">🧊 +25% SPD</span>`;
+      if (now < player.buffs.shieldUntil) bRow.innerHTML += `<span class="buff-pill">🛡️ Perisai</span>`;
+      if (player.hasPet) bRow.innerHTML += `<span class="buff-pill" style="border-color:#06b6d4;color:#a5f3fc;background:rgba(6,182,212,0.2);">🤖 Mutu-Bot</span>`;
+      const qb = document.getElementById('q-desc');
+      if (player.quests.slime < 4) qb.textContent = `Kalahkan 4 Slime (${player.quests.slime}/4) & bicara ke Pak Fatur untuk Mutu-Bot!`;
+      else if (player.quests.boss < 1) qb.textContent = `Masuk Portal Goa Bayangan (22, 50) & kalahkan Boss!`;
+      else qb.textContent = `Tempa senjatamu hingga +5 & buru World Boss di alam liar!`;
+    }
+
+    const mmCtx = document.getElementById('minimap').getContext('2d');
+    function drawMinimap() {
+      const cx = 68, cy = 68, sc = 0.72; mmCtx.clearRect(0, 0, 136, 136);
+      mmCtx.fillStyle = worldState.inDungeon ? '#1e1b4b' : '#14532d'; mmCtx.fillRect(0, 0, 136, 136);
+      if (!worldState.inDungeon) {
+        const sx = cx + (0 - player.x) * sc, sz = cy + (0 - player.z) * sc;
+        mmCtx.strokeStyle = 'rgba(250, 204, 21, 0.5)'; mmCtx.lineWidth = 2; mmCtx.beginPath(); mmCtx.arc(sx, sz, SCHOOL_SAFE_RADIUS * sc, 0, Math.PI * 2); mmCtx.stroke();
+        mmCtx.fillStyle = '#facc15'; mmCtx.font = 'bold 9px sans-serif'; mmCtx.fillText('🏫', sx - 5, sz + 3);
+      }
+      worldChests.forEach(c => { if (!c.opened) { mmCtx.fillStyle = '#facc15'; mmCtx.fillRect(cx + (c.x - player.x) * sc - 2, cy + (c.z - player.z) * sc - 2, 4, 4); } });
+      worldPortals.forEach(p => { mmCtx.fillStyle = '#c084fc'; mmCtx.beginPath(); mmCtx.arc(cx + (p.x - player.x) * sc, cy + (p.z - player.z) * sc, 4, 0, Math.PI * 2); mmCtx.fill(); });
+      mobs.forEach(m => { mmCtx.fillStyle = m.isBoss ? '#facc15' : '#ef4444'; mmCtx.beginPath(); mmCtx.arc(cx + (m.x - player.x) * sc, cy + (m.z - player.z) * sc, m.isBoss ? 4.5 : 2.8, 0, Math.PI * 2); mmCtx.fill(); });
+      mmCtx.save(); mmCtx.translate(cx, cy); mmCtx.rotate(-player.yaw); mmCtx.fillStyle = '#38bdf8'; mmCtx.beginPath(); mmCtx.moveTo(0, -6); mmCtx.lineTo(4.5, 5); mmCtx.lineTo(-4.5, 5); mmCtx.closePath(); mmCtx.fill(); mmCtx.restore();
+      document.getElementById('mm-coords').textContent = `X: ${Math.round(player.x)}, Z: ${Math.round(player.z)} • [M] Peta`;
+    }
+
+    function usePotion(kind) {
+      if (kind === 'hp' && player.potHp > 0 && player.hp < player.maxHp) { player.potHp--; player.hp = Math.min(player.maxHp, player.hp + 75); playSfx('lvl'); showToast('🧪 +75 HP!'); }
+      else if (kind === 'mp' && player.potMp > 0 && player.mp < player.maxMp) { player.potMp--; player.mp = Math.min(player.maxMp, player.mp + 60); playSfx('magic'); showToast('💧 +60 MP!'); }
+      updateHUD(); saveGame();
+    }
+    function applyDayNight() {
+      if (worldState.inDungeon) return;
+      if (worldState.timeMode === 0) { scene.background.setHex(0x9bd6f0); scene.fog.color.setHex(0x9bd6f0); scene.fog.density = 0.0055; dirLight.intensity = 1.35; hemiLight.intensity = 0.9; ambMat.color.setHex(0xffffff); ambMat.opacity = 0.35; }
+      else { scene.background.setHex(0x0f172a); scene.fog.color.setHex(0x0f172a); scene.fog.density = 0.0075; dirLight.intensity = 0.45; hemiLight.intensity = 0.35; ambMat.color.setHex(0xfef08a); ambMat.opacity = 0.85; }
+    }
+
+    function initCreatorUI() {
+      const SKIN = ['#fde68a', '#fdba74', '#e0a96d', '#a16207'], SHIRT = ['#ffffff', '#15803d', '#1d4ed8', '#dc2626', '#7c3aed', '#0f172a'];
+      const skB = document.getElementById('cc-skin-swatches'), shB = document.getElementById('cc-shirt-swatches');
+      SKIN.forEach((c, i) => { const s = document.createElement('div'); s.className = 'swatch' + (i === 1 ? ' active' : ''); s.style.background = c; s.onclick = () => { skB.querySelectorAll('.swatch').forEach(x => x.classList.remove('active')); s.classList.add('active'); player.avatar.kulit = c; rebuildPlayerWeaponsAndAvatar(); }; skB.appendChild(s); });
+      SHIRT.forEach((c, i) => { const s = document.createElement('div'); s.className = 'swatch' + (i === 0 ? ' active' : ''); s.style.background = c; s.onclick = () => { shB.querySelectorAll('.swatch').forEach(x => x.classList.remove('active')); s.classList.add('active'); player.avatar.warnaBaju = c; rebuildPlayerWeaponsAndAvatar(); }; shB.appendChild(s); });
+      document.querySelectorAll('.role-card').forEach(card => card.onclick = () => {
+        document.querySelectorAll('.role-card').forEach(x => x.classList.remove('active')); card.classList.add('active'); player.role = card.dataset.role;
+        document.getElementById('cc-role-desc').innerHTML = `<strong>${ROLES[player.role].label}:</strong> ${ROLES[player.role].desc}`;
+        const w = player.role === 'knight' ? 'wpn_sword_1' : (player.role === 'magic' ? 'wpn_magic_1' : 'wpn_bow_1');
+        player.equipped.weapon = w; player.inventory = [w, 'arm_1']; rebuildPlayerWeaponsAndAvatar();
+      });
+      ['cc-hair', 'cc-hat', 'cc-eyes', 'cc-glasses'].forEach(id => document.getElementById(id).onchange = (e) => {
+        if (id === 'cc-hair') { player.avatar.rambut = e.target.value; player.avatar.warnaRambut = AvatarRender.isHijab(e.target.value) ? '#f8fafc' : '#1e1b4b'; }
+        if (id === 'cc-hat') player.avatar.kepala = e.target.value; if (id === 'cc-eyes') player.avatar.mata = e.target.value; if (id === 'cc-glasses') player.avatar.kacamata = e.target.value;
+        rebuildPlayerWeaponsAndAvatar();
+      });
+      if (localStorage.getItem(SAVE_KEY)) { const cb = document.getElementById('btn-continue-save'); cb.style.display = 'inline-flex'; cb.onclick = () => { try { applyLoadedSave(JSON.parse(localStorage.getItem(SAVE_KEY))); startGameSession(); } catch {} }; }
+      document.getElementById('btn-start-game').onclick = () => { player.name = document.getElementById('cc-name').value.trim() || 'Petualang Mutu'; recalcStats(true); startGameSession(); saveGame(); };
+    }
+
+    function startGameSession() {
+      player.started = true; document.body.classList.add('playing'); document.getElementById('char-creator').classList.add('hidden');
+      document.getElementById('hud').classList.add('active'); document.getElementById('touch-controls').classList.add('active');
+      recalcStats(false); rebuildPlayerWeaponsAndAvatar(); updateHUD(); updateChunks();
+      showToast(`Selamat datang ${player.name}! Masuk kelas barat atau jelajahi luar gerbang!`);
+    }
+
+    const keys = {}; let isDraggingLook = false, lastDragX = 0, lastDragY = 0, dragMoved = false;
+    window.addEventListener('keydown', (e) => {
+      if (!player.started) return; const k = e.key.toLowerCase(); keys[k] = true;
+      if (k === 'i') worldState.modalOpen ? closeModal() : openModal('inv');
+      else if (k === 'c') worldState.modalOpen ? closeModal() : openModal('craft');
+      else if (k === 'k') worldState.modalOpen ? closeModal() : openModal('stat');
+      else if (k === 'm') worldState.modalOpen ? closeModal() : openModal('map');
+      else if (k === 'l') worldState.modalOpen ? closeModal() : openModal('lb');
+      else if (k === 'e' && !worldState.modalOpen) triggerInteract();
+      else if (k === 'q' && !worldState.modalOpen) performSkill();
+      else if (k === 'f' && !worldState.modalOpen) performUltimate();
+      else if (k === 'r' && !worldState.modalOpen) performDash();
+      else if (k === 'v' && !worldState.modalOpen) toggleBike();
+      else if (k === 'b' && !worldState.modalOpen) teleportHome();
+      else if (k === '2' && !worldState.modalOpen) usePotion('hp');
+      else if (k === '3' && !worldState.modalOpen) usePotion('mp');
+      else if (k === 'escape' && worldState.modalOpen) closeModal();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!player.started || worldState.modalOpen) return;
+      if (e.button === 0) { if (document.pointerLockElement === canvas) performAttack(); else { try { canvas.requestPointerLock?.(); } catch {} isDraggingLook = true; lastDragX = e.clientX; lastDragY = e.clientY; dragMoved = false; } }
+      else if (e.button === 2) performSkill();
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!player.started || worldState.modalOpen) return;
+      if (document.pointerLockElement === canvas) { player.yaw -= e.movementX * 0.0024; player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * 0.0024, -1.25, 1.25); }
+      else if (isDraggingLook) { const dx = e.clientX - lastDragX, dy = e.clientY - lastDragY; if (Math.hypot(dx, dy) > 3) dragMoved = true; player.yaw -= dx * 0.004; player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.004, -1.25, 1.25); lastDragX = e.clientX; lastDragY = e.clientY; }
+    });
+    window.addEventListener('mouseup', (e) => { if (isDraggingLook && !dragMoved && e.button === 0 && !worldState.modalOpen && player.started) performAttack(); isDraggingLook = false; });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+
+    // ===== Kontrol HP =====
+    const joy = { x: 0, y: 0, id: null };
+    const enableTouch = () => document.body.classList.add('touch');
+    if (window.matchMedia('(pointer: coarse)').matches) enableTouch();
+    window.addEventListener('touchstart', enableTouch, { once: true, passive: true });
+
+    const joyEl = document.getElementById('joy'), knob = document.getElementById('joy-knob');
+    const moveJoy = (e) => {
+      const r = joyEl.getBoundingClientRect(), max = 42;
+      let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      const k = Math.min(1, max / (Math.hypot(x, y) || 1)); x *= k; y *= k;
+      knob.style.transform = `translate(${x}px, ${y}px)`;
+      const dead = Math.hypot(x, y) < 8; joy.x = dead ? 0 : x / max; joy.y = dead ? 0 : y / max;
+    };
+    const endJoy = (e) => { if (e && e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+    joyEl.addEventListener('pointerdown', (e) => { if (joy.id !== null) return; joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); moveJoy(e); });
+    joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) moveJoy(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => joyEl.addEventListener(t, endJoy));
+
+    // usap layar = belok & lihat atas/bawah
+    let look = null;
+    canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || look || !player.started) return; look = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!look || e.pointerId !== look.id || worldState.modalOpen) return;
+      player.yaw -= (e.clientX - look.x) * 0.0065;
+      player.pitch = THREE.MathUtils.clamp(player.pitch - (e.clientY - look.y) * 0.005, -1.25, 1.25);
+      look.x = e.clientX; look.y = e.clientY;
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => canvas.addEventListener(t, (e) => { if (look && e.pointerId === look.id) look = null; }));
+    // cegah ketukan dianggap klik mouse
+    ['touchstart', 'touchend'].forEach(t => canvas.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+    window.addEventListener('blur', () => { endJoy(); look = null; keys[' '] = false; });
+
+    // tombol aksi bisa ditekan sambil berjalan
+    const tap = (id, fn) => document.getElementById(id).addEventListener('pointerdown', (e) => { e.preventDefault(); if (!worldState.modalOpen) fn(); });
+    tap('t-atk', performAttack); tap('t-skl', performSkill); tap('t-ult', performUltimate); tap('t-dash', performDash); tap('t-use', triggerInteract);
+    const jumpEl = document.getElementById('t-jump');
+    tap('t-jump', () => { keys[' '] = true; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => jumpEl.addEventListener(t, () => { keys[' '] = false; }));
+    setInterval(() => {
+      [['skill', 't-skl'], ['ult', 't-ult'], ['dash', 't-dash']].forEach(([c, b]) => {
+        const m = document.getElementById('cd-' + c), on = m && m.style.display !== 'none';
+        document.getElementById(b).style.setProperty('--cd', (on ? parseFloat(m.style.height) || 0 : 0) + '%');
+      });
+      document.getElementById('t-atk').dataset.ico = document.getElementById('hb-wpn-ico').textContent;
+      document.getElementById('t-ult').dataset.ico = document.getElementById('slot-ult').classList.contains('locked') ? '🔒' : '🔥';
+    }, 100);
+
+    // layar penuh + kunci landscape (hanya bisa dari ketukan)
+    const goFull = async () => {
+      if (!document.body.classList.contains('touch')) return;
+      try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch {}
+    };
+    ['btn-start-game', 'btn-continue-save', 'rotate'].forEach(id => document.getElementById(id).addEventListener('click', goFull));
+
+    // menu ringkas
+    const strip = document.querySelector('.menu-strip');
+    document.getElementById('hud').appendChild(strip);
+    const mk = (id, text, parent) => { const b = document.createElement('button'); b.id = id; b.className = 'hud-btn'; b.textContent = text; parent.appendChild(b); return b; };
+    [['🎒', 'inv'], ['🔨', 'craft'], ['✨', 'stat']].forEach(([ico, tab]) => { const b = mk('q-' + tab, ico, document.getElementById('hotbar')); b.classList.add('quick'); b.onclick = () => openModal(tab); });
+    mk('btn-full', '⛶ Layar penuh', strip).onclick = goFull;
+    mk('btn-menu', '☰', document.getElementById('hotbar')).onclick = () => document.body.classList.add('menu-open');
+    mk('menu-close', '✕ Tutup menu', strip);
+    strip.addEventListener('click', (e) => { if (e.target.closest('button')) document.body.classList.remove('menu-open'); });
+    // ===== Multiplayer (Firebase) =====
+    const FB_CFG = { apiKey: "AIzaSyCqz_RbqL329TM0l7I1A0yOKwe3Nu0Tqtk", authDomain: "sdmutu-tangkul.firebaseapp.com", databaseURL: "https://sdmutu-tangkul-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "sdmutu-tangkul", appId: "1:1063164682855:web:9a7a7add419ba22008aac2" };
+    const MP = { room: null, me: null, fb: null, peers: new Map(), offs: [], last: '', sentAt: 0, busy: false };
+    const panel = document.createElement('div');
+    panel.style.cssText = 'display:none;position:fixed;inset:0;z-index:60;background:rgba(2,6,23,.85);align-items:center;justify-content:center;pointer-events:auto';
+    panel.innerHTML = `<div style="background:#0f172a;border:1px solid #334155;border-radius:16px;padding:16px;width:min(320px,90vw);display:flex;flex-direction:column;gap:8px;text-align:center">
+      <b>👥 Main Bareng</b><input id="mp-code" maxlength="8" placeholder="Kode room, mis. KELAS4A" autocomplete="off" style="padding:10px;border-radius:8px;border:1px solid #475569;text-transform:uppercase;text-align:center;font-size:16px">
+      <div id="mp-info" style="font-size:12px;color:#94a3b8">Belum bergabung</div>
+      <button class="hud-btn" id="mp-join">Gabung</button><button class="hud-btn" id="mp-leave">Keluar room</button><button class="hud-btn" id="mp-close">Tutup</button></div>`;
+    document.body.appendChild(panel);
+    const $ = (id) => document.getElementById(id), info = (t) => { $('mp-info').textContent = t; };
+    const showPanel = (v) => { panel.style.display = v ? 'flex' : 'none'; worldState.modalOpen = v; if (v && document.pointerLockElement) document.exitPointerLock(); };
+    mk('btn-mp', '👥 Main Bareng', strip).onclick = () => { if (player.started) showPanel(true); };
+    $('mp-close').onclick = () => showPanel(false);
+    $('mp-code').addEventListener('keydown', (e) => e.stopPropagation());
+
+    const nameTag = (text) => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const g = c.getContext('2d'); g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#000'; g.fillStyle = '#fff'; g.strokeText(text, 128, 42); g.fillText(text, 128, 42);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(2, 0.5, 1); sp.position.y = 2.5; return sp;
+    };
+    const upsertPeer = (snap) => {
+      const id = snap.key, d = snap.val(); if (id === MP.me || !d || !d.a) return;
+      let p = MP.peers.get(id);
+      if (!p) {
+        try { const a = JSON.parse(d.a); const mesh = buildCharacter3D(a, a.warnaBaju); mesh.add(nameTag(String(d.n).slice(0, 16))); mesh.position.set(d.x, d.y, d.z); scene.add(mesh); p = { mesh, walk: 0 }; MP.peers.set(id, p); } catch { return; }
+      }
+      p.d = d; info(`Room ${MP.room}: ${MP.peers.size + 1} pemain`);
+    };
+    const dropPeer = (id) => { const p = MP.peers.get(id); if (p) { scene.remove(p.mesh); MP.peers.delete(id); } if (MP.room) info(`Room ${MP.room}: ${MP.peers.size + 1} pemain`); };
+    const myState = () => ({ n: String(player.name || 'Murid').slice(0, 16), a: JSON.stringify(player.avatar), x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), r: +(player.yaw + Math.PI).toFixed(2), d: worldState.inDungeon });
+
+    const leaveRoom = async () => {
+      MP.offs.forEach(f => f()); MP.offs = [];
+      if (MP.room && MP.fb) { try { await MP.fb.remove(MP.ref); } catch {} }
+      MP.room = null; [...MP.peers.keys()].forEach(dropPeer); info('Belum bergabung');
+    };
+    const joinRoom = async () => {
+      const code = $('mp-code').value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{4,8}$/.test(code)) return info('Kode 4-8 huruf/angka');
+      if (MP.busy) return; MP.busy = true; info('Menghubungkan...');
+      try {
+        await leaveRoom();
+        if (!MP.fb) {
+          const V = 'https://www.gstatic.com/firebasejs/12.18.0/firebase-';
+          const [A, U, D] = await Promise.all([import(V + 'app.js'), import(V + 'auth.js'), import(V + 'database.js')]);
+          const app = A.initializeApp(FB_CFG), auth = U.getAuth(app);
+          MP.me = (await U.signInAnonymously(auth)).user.uid;
+          MP.fb = { ...D, db: D.getDatabase(app) };
+        }
+        const F = MP.fb, list = F.ref(F.db, `rooms/${code}/players`);
+        const now = await F.get(list);
+        if (now.size >= 10 && !now.hasChild(MP.me)) return info('Room penuh (10 pemain)');
+        MP.ref = F.ref(F.db, `rooms/${code}/players/${MP.me}`); MP.room = code;
+        const fail = () => info('Akses ditolak. Cek Rules Firebase.');
+        MP.offs = [F.onChildAdded(list, upsertPeer, fail), F.onChildChanged(list, upsertPeer), F.onChildRemoved(list, (s) => dropPeer(s.key)),
+          F.onValue(F.ref(F.db, '.info/connected'), async (s) => { if (!s.val() || MP.room !== code) return; try { await F.onDisconnect(MP.ref).remove(); await F.set(MP.ref, myState()); MP.last = ''; } catch { fail(); } })];
+        info(`Room ${code}: ${MP.peers.size + 1} pemain`); showToast('👥 Masuk room ' + code);
+      } catch (e) { MP.room = null; info('Gagal: ' + (e.code || 'cek internet')); }
+      finally { MP.busy = false; }
+    };
+    $('mp-join').onclick = joinRoom; $('mp-leave').onclick = leaveRoom;
+
+    // kirim posisi maksimal 5x/detik, hanya jika berubah
+    setInterval(() => {
+      if (!MP.room || !MP.fb || document.hidden) return;
+      const s = myState(), key = JSON.stringify(s);
+      if (key === MP.last && Date.now() - MP.sentAt < 10000) return;
+      MP.last = key; MP.sentAt = Date.now(); MP.fb.update(MP.ref, s).catch(() => {});
+    }, 200);
+    // haluskan gerakan teman
+    const smooth = () => {
+      requestAnimationFrame(smooth);
+      MP.peers.forEach((p) => {
+        const d = p.d, m = p.mesh; m.visible = !d.d && !worldState.inDungeon;
+        const dist = Math.hypot(d.x - m.position.x, d.z - m.position.z), k = dist > 15 ? 1 : 0.18;
+        m.position.x += (d.x - m.position.x) * k; m.position.y += (d.y - m.position.y) * k; m.position.z += (d.z - m.position.z) * k;
+        m.rotation.y += Math.atan2(Math.sin(d.r - m.rotation.y), Math.cos(d.r - m.rotation.y)) * 0.2;
+        const parts = m.userData.parts; if (parts) { p.walk += 0.2; const sw = dist > 0.06 ? Math.sin(p.walk) * 0.6 : 0; parts.lLeg.rotation.x = sw; parts.rLeg.rotation.x = -sw; parts.lArm.rotation.x = -sw; parts.rArm.rotation.x = sw; }
+      });
+    };
+    smooth();
+
+    document.getElementById('btn-inv').onclick = () => openModal('inv'); document.getElementById('btn-craft').onclick = () => openModal('craft');
+    document.getElementById('btn-stat').onclick = () => openModal('stat'); document.getElementById('btn-map').onclick = () => openModal('map');
+    document.getElementById('minimap-box').onclick = () => openModal('map'); document.getElementById('btn-lb').onclick = () => openModal('lb');
+    document.getElementById('btn-exit-dg').onclick = exitDungeon; document.getElementById('btn-day').onclick = () => { worldState.timeMode = (worldState.timeMode + 1) % 2; applyDayNight(); };
+    document.getElementById('btn-bgm').onclick = toggleBGM; document.getElementById('btn-view').onclick = () => { player.thirdPerson = !player.thirdPerson; };
+    document.querySelector('[data-slot="skl"]').onclick = performSkill; document.querySelector('[data-slot="ult"]').onclick = performUltimate;
+    document.querySelector('[data-slot="dash"]').onclick = performDash; document.querySelector('[data-slot="1"]').onclick = () => usePotion('hp');
+    document.querySelector('[data-slot="2"]').onclick = () => usePotion('mp'); document.querySelector('[data-slot="bike"]').onclick = toggleBike;
+
+    function teleportHome() { if (worldState.inDungeon) exitDungeon(); player.x = 1.5; player.z = 22; player.y = 0; player.yaw = Math.PI; updateChunks(); showToast('🏫 Pulang ke Safe Zone SD Mutu!'); }
+    document.getElementById('btn-home').onclick = teleportHome;
+    function triggerHurtFlash() { const v = document.getElementById('hurt-vignette'); v.style.opacity = '1'; setTimeout(() => { v.style.opacity = '0'; }, 160); }
+    function resolveSchoolCollision(nx, nz) {
+      if (worldState.inDungeon) { const d = Math.hypot(nx, nz); return d > 28 ? { x: nx * 28 / d, z: nz * 28 / d } : { x: nx, z: nz }; }
+      if (Math.hypot(nx, nz) > SCHOOL_SAFE_RADIUS + 5) return { x: nx, z: nz };
+      let rx = nx, rz = nz;
+      for (const c of schoolColliders) {
+        if (Math.abs(rx - c.x) < c.hw + 0.65 && Math.abs(rz - c.z) < c.hd + 0.65) {
+          const ox = (c.hw + 0.65) - Math.abs(rx - c.x), oz = (c.hd + 0.65) - Math.abs(rz - c.z);
+          if (ox < oz) rx += rx < c.x ? -ox : ox; else rz += rz < c.z ? -oz : oz;
+        }
+      }
+      return { x: rx, z: rz };
+    }
+
+    const clock = new THREE.Clock(); let spawnTimer = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05), elapsed = clock.elapsedTime;
+
+      if (flagClothMesh) {
+        const pos = flagClothMesh.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setZ(i, Math.sin(elapsed * 5 + x * 2.2) * 0.16 * ((x + 1.2) / 2.4)); }
+        pos.needsUpdate = true;
+      }
+      schoolNPCs.forEach(n => { if (n.mesh.userData.badgeOrb) { n.mesh.userData.badgeOrb.rotation.y = elapsed * 2; n.mesh.userData.badgeOrb.position.y = 2.65 + Math.sin(elapsed * 3) * 0.1; } });
+      ambientStudents.forEach((st, i) => {
+        const ang = elapsed * 0.6 + st.phase, nx = st.cx + Math.cos(ang) * st.r, nz = st.cz + Math.sin(ang) * st.r;
+        st.mesh.rotation.y = Math.atan2(nx - st.mesh.position.x, nz - st.mesh.position.z);
+        st.mesh.position.set(nx, Math.abs(Math.sin(elapsed * 6 + i)) * 0.08, nz);
+        const p = st.mesh.userData.parts;
+        if (p) { const sw = Math.sin(elapsed * 6 + i) * 0.55; p.lLeg.rotation.x = sw; p.rLeg.rotation.x = -sw; p.lArm.rotation.x = -sw * 0.7; p.rArm.rotation.x = sw * 0.7; }
+      });
+      worldPortals.forEach(p => { if (p.mesh.userData.portalDisc) p.mesh.userData.portalDisc.rotation.z = elapsed * 1.4; });
+      if (dungeonExitPortal?.userData.portalDisc) dungeonExitPortal.userData.portalDisc.rotation.z = -elapsed * 1.6;
+
+      if (!player.started) {
+        fpvRoot.visible = false; fpvBikeHandle.visible = false; bike3rdMesh.visible = false;
+        if (player3rdMesh) { player3rdMesh.visible = true; player3rdMesh.position.set(1.5, 0, 26); player3rdMesh.rotation.y = Math.sin(elapsed * 0.6) * 0.5; }
+        camera.position.set(0.3, 1.85, 29.8); camera.lookAt(0.5, 1.35, 26); renderer.render(scene, camera); return;
+      }
+
+      if (player.atkCd > 0) player.atkCd -= dt; if (player.skillCd > 0) player.skillCd -= dt;
+      if (player.ultCd > 0) player.ultCd -= dt; if (player.dashCd > 0) player.dashCd -= dt; if (player.hurtCd > 0) player.hurtCd -= dt;
+
+      const cdS = document.getElementById('cd-skill'), cdU = document.getElementById('cd-ult'), cdD = document.getElementById('cd-dash');
+      if (player.skillCd > 0) { cdS.style.display = 'flex'; cdS.style.height = `${(player.skillCd / 3.0) * 100}%`; cdS.textContent = player.skillCd.toFixed(1); } else cdS.style.display = 'none';
+      if (player.ultCd > 0) { cdU.style.display = 'flex'; cdU.style.height = `${(player.ultCd / 9.0) * 100}%`; cdU.textContent = player.ultCd.toFixed(1); } else cdU.style.display = 'none';
+      if (player.dashCd > 0) { cdD.style.display = 'flex'; cdD.style.height = `${(player.dashCd / 2.2) * 100}%`; cdD.textContent = player.dashCd.toFixed(1); } else cdD.style.display = 'none';
+
+      const ap = ambGeo.attributes.position;
+      for (let i = 0; i < AMBIENT_COUNT; i++) {
+        ap.setX(i, player.x + ((ap.getX(i) - player.x + 20) % 40 + 40) % 40 - 20 + Math.sin(elapsed + i) * 0.02);
+        ap.setZ(i, player.z + ((ap.getZ(i) - player.z + 20) % 40 + 40) % 40 - 20 + Math.cos(elapsed + i) * 0.02);
+        ap.setY(i, player.y + 1.2 + ((i * 0.37 + Math.sin(elapsed * 1.5 + i)) % 4));
+      }
+      ap.needsUpdate = true;
+
+      const inSafe = !worldState.inDungeon && Math.hypot(player.x, player.z) < SCHOOL_SAFE_RADIUS;
+      player.mp = Math.min(player.maxMp, player.mp + (inSafe ? 9 : 3.5) * dt);
+      if (inSafe) player.hp = Math.min(player.maxHp, player.hp + 7 * dt);
+
+      let moveF = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0) - joy.y;
+      let moveS = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0) + joy.x;
+      let isMoving = false;
+      if (!worldState.modalOpen && (moveF !== 0 || moveS !== 0)) {
+        isMoving = true;
+        const spd = (keys['shift'] ? 11.2 : 7.8) * ((performance.now() < player.buffs.spdUntil ? 1.25 : 1.0) + player.stats.agi * 0.02) * (player.onBike ? 1.8 : 1.0) * dt;
+        const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = -fz, rz = fx;
+        let mx = fx * moveF + rx * moveS, mz = fz * moveF + rz * moveS, len = Math.max(1, Math.hypot(mx, mz));
+        const res = resolveSchoolCollision(player.x + (mx / len) * spd, player.z + (mz / len) * spd);
+        player.x = res.x; player.z = res.z; updateChunks();
+      }
+
+      const groundY = getTerrainHeight(player.x, player.z);
+      if (!worldState.modalOpen && keys[' '] && player.onGround) { player.vy = 7.8; player.onGround = false; }
+      player.vy -= 19.5 * dt; player.y += player.vy * dt;
+      if (player.y <= groundY) { player.y = groundY; player.vy = 0; player.onGround = true; }
+
+      petGroup.visible = player.hasPet;
+      if (player.hasPet) {
+        petGroup.position.x = THREE.MathUtils.lerp(petGroup.position.x, player.x + Math.cos(player.yaw) * 1.4, dt * 5);
+        petGroup.position.z = THREE.MathUtils.lerp(petGroup.position.z, player.z - Math.sin(player.yaw) * 1.4, dt * 5);
+        petGroup.position.y = player.y + 1.5 + Math.sin(elapsed * 4) * 0.16; petGroup.rotation.y = player.yaw + Math.PI;
+        if (petAtkCd > 0) petAtkCd -= dt;
+        else if (mobs.length > 0 && !inSafe) {
+          const nm = mobs.find(m => Math.hypot(m.x - player.x, m.z - player.z) < 14);
+          if (nm) { petAtkCd = 2.0; spawnProjectile(petGroup.position.clone(), new THREE.Vector3(nm.x - petGroup.position.x, nm.y + 0.8 - petGroup.position.y, nm.z - petGroup.position.z).normalize(), 26, Math.max(6, Math.round(getPlayerAtk() * 0.45)), 0x06b6d4, false); }
+        }
+      }
+
+      if (player.thirdPerson) {
+        fpvRoot.visible = false; fpvBikeHandle.visible = false; bike3rdMesh.visible = player.onBike;
+        if (player.onBike) { bike3rdMesh.position.set(player.x, player.y, player.z); bike3rdMesh.rotation.y = player.yaw + Math.PI; }
+        if (player3rdMesh) {
+          player3rdMesh.visible = true; player3rdMesh.position.set(player.x, player.y + (player.onBike ? 0.35 : 0), player.z); player3rdMesh.rotation.y = player.yaw + Math.PI;
+          const p = player3rdMesh.userData.parts;
+          if (p) {
+            if (isMoving && !player.onBike) { player.walkPhase += dt * 11; const sw = Math.sin(player.walkPhase) * 0.7; p.lLeg.rotation.x = sw; p.rLeg.rotation.x = -sw; p.lArm.rotation.x = -sw * 0.8; p.rArm.rotation.x = sw * 0.8; }
+            else { p.lLeg.rotation.x = player.onBike ? -0.45 : 0; p.rLeg.rotation.x = player.onBike ? -0.45 : 0; p.lArm.rotation.x = player.onBike ? -0.6 : 0; p.rArm.rotation.x = player.onBike ? -0.6 : 0; }
+          }
+        }
+        // kamera RPG dari belakang bahu
+        const cf = { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, cr = { x: -cf.z, z: cf.x }, up = Math.sin(player.pitch);
+        camera.position.set(player.x - cf.x * 3.8 + cr.x * 0.7, player.y + 2.6 - up * 1.8, player.z - cf.z * 3.8 + cr.z * 0.7);
+        camera.lookAt(player.x + cf.x * 4 + cr.x * 0.6, player.y + 1.5 + up * 4, player.z + cf.z * 4 + cr.z * 0.6);
+        // ayunan lengan saat menyerang
+        if (fpvSwingT > 0) { fpvSwingT = Math.max(0, fpvSwingT - dt * 4.5); const pr = player3rdMesh?.userData.parts; if (pr) pr.rArm.rotation.x = -Math.sin(fpvSwingT * Math.PI) * 2.2; }
+      } else {
+        fpvRoot.visible = !player.onBike; fpvBikeHandle.visible = player.onBike; bike3rdMesh.visible = false;
+        if (player3rdMesh) player3rdMesh.visible = false;
+        const bobY = isMoving && player.onGround ? Math.sin(elapsed * (player.onBike ? 14 : 11)) * 0.05 : 0;
+        camera.position.set(player.x, player.y + 1.65 + bobY, player.z); camera.rotation.order = 'YXZ'; camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
+        const wg = fpvRoot.userData.wpnGroup;
+        if (wg && !player.onBike) {
+          if (fpvSwingT > 0) fpvSwingT = Math.max(0, fpvSwingT - dt * 4.5);
+          const sw = Math.sin(fpvSwingT * Math.PI);
+          if (fpvType === 'knight') { wg.position.set(0.36 - sw * 0.25, -0.24 - sw * 0.1, -0.58 - sw * 0.15); wg.rotation.set(-0.35 - sw * 1.15, -0.25 + sw * 0.7, 0.15 + sw * 0.5); }
+          else if (fpvType === 'magic') { wg.position.set(0.36, -0.24 + sw * 0.08, -0.58 - sw * 0.1); if (wg.userData.magicOrb) wg.userData.magicOrb.rotation.y = elapsed * 3; }
+          else wg.position.set(0.34, -0.22, -0.58 + sw * 0.12);
+          if (isMoving) wg.position.y += Math.sin(elapsed * 10) * 0.014;
+        }
+      }
+
+      if (!worldState.inDungeon) {
+        const bNames = { school: '🏫 Zona Aman: Sekolah SD Mutu', meadow: '🌿 Padang Rumput Hijau', forest: '🌲 Hutan Rindang', highlands: '⛰️ Dataran Tinggi Batu', crystal: '💎 Lembah Kristal Misterius' };
+        document.getElementById('zone-banner').textContent = bNames[getBiome(player.x, player.z)];
+      }
+      spawnTimer += dt; if (spawnTimer > 2.2) { spawnTimer = 0; spawnWildMobsAroundPlayer(); }
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const pr = projectiles[i]; pr.life -= dt; pr.mesh.position.addScaledVector(pr.dir, pr.speed * dt);
+        if (pr.isArrow && !pr.piercing) { pr.dir.y -= 0.14 * dt; pr.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pr.dir.clone().normalize()); }
+        let hitStop = false;
+        for (const m of [...mobs]) {
+          if (pr.hitSet.has(m)) continue;
+          if (pr.mesh.position.distanceTo(new THREE.Vector3(m.x, m.y + 0.9, m.z)) < m.radius + 0.55) { pr.hitSet.add(m); damageMob(m, pr.dmg, pr.piercing || Math.random() < 0.2); if (!pr.piercing) { hitStop = true; break; } }
+        }
+        if (hitStop || pr.life <= 0) { scene.remove(pr.mesh); projectiles.splice(i, 1); }
+      }
+
+      for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+        const ep = enemyProjectiles[i]; ep.life -= dt; ep.mesh.position.addScaledVector(ep.dir, ep.speed * dt);
+        if (performance.now() >= player.buffs.dashUntil && ep.mesh.position.distanceTo(new THREE.Vector3(player.x, player.y + 1.1, player.z)) < 1.15 && player.hurtCd <= 0) {
+          player.hurtCd = 0.5;
+          const dmg = Math.max(2, ep.dmg - (ITEM_DB[player.equipped.armor]?.def || 0) - (performance.now() < player.buffs.shieldUntil ? 18 : 0));
+          player.hp = Math.max(0, player.hp - dmg); triggerHurtFlash(); playSfx('hit'); scene.remove(ep.mesh); enemyProjectiles.splice(i, 1);
+          if (player.hp <= 0) { player.hp = player.maxHp; player.mp = player.maxMp; teleportHome(); showToast('🏥 Kamu dirawat di Klinik UKS SD Mutu!'); }
+          continue;
+        }
+        if (ep.life <= 0) { scene.remove(ep.mesh); enemyProjectiles.splice(i, 1); }
+      }
+
+      for (let i = mobs.length - 1; i >= 0; i--) {
+        const m = mobs[i];
+        if (!worldState.inDungeon && Math.hypot(m.x - player.x, m.z - player.z) > 78) { scene.remove(m.mesh); mobs.splice(i, 1); continue; }
+        if (m.atkCd > 0) m.atkCd -= dt; if (m.projCd > 0) m.projCd -= dt;
+        const distP = Math.hypot(player.x - m.x, player.z - m.z);
+        if (distP < 25 && !inSafe) {
+          if (m.isBoss && distP > 5 && m.projCd <= 0) {
+            m.projCd = 2.6; const orb = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+            orb.position.set(m.x, m.y + 1.5, m.z); scene.add(orb);
+            enemyProjectiles.push({ mesh: orb, dir: new THREE.Vector3(player.x - m.x, (player.y + 1.0) - (m.y + 1.5), player.z - m.z).normalize(), speed: 15, dmg: m.atk, life: 3.0 });
+          }
+          if (distP > m.radius + 1.1) {
+            const dx = (player.x - m.x) / distP, dz = (player.z - m.z) / distP, nx = m.x + dx * m.speed * dt, nz = m.z + dz * m.speed * dt;
+            if (worldState.inDungeon || Math.hypot(nx, nz) > SCHOOL_SAFE_RADIUS) { m.x = nx; m.z = nz; } m.mesh.rotation.y = Math.atan2(dx, dz);
+          } else if (m.atkCd <= 0 && player.hurtCd <= 0 && performance.now() >= player.buffs.dashUntil) {
+            m.atkCd = 1.45; player.hurtCd = 0.45;
+            const dmg = Math.max(2, m.atk - (ITEM_DB[player.equipped.armor]?.def || 0) - (performance.now() < player.buffs.shieldUntil ? 18 : 0));
+            player.hp = Math.max(0, player.hp - dmg); triggerHurtFlash(); playSfx('hit'); showToast(`💥 Terkena ${m.name} (-${dmg} HP)`);
+            if (player.hp <= 0) { player.hp = player.maxHp; player.mp = player.maxMp; teleportHome(); showToast('🏥 Kamu dirawat di Klinik UKS SD Mutu!'); }
+          }
+        } else {
+          m.wanderT -= dt; if (m.wanderT <= 0) { m.wanderT = 3 + Math.random() * 3; m.wx = m.x + (Math.random() - 0.5) * 10; m.wz = m.z + (Math.random() - 0.5) * 10; }
+          const dw = Math.hypot(m.wx - m.x, m.wz - m.z);
+          if (dw > 0.6) { const nx = m.x + ((m.wx - m.x) / dw) * m.speed * 0.45 * dt, nz = m.z + ((m.wz - m.z) / dw) * m.speed * 0.45 * dt; if (worldState.inDungeon || Math.hypot(nx, nz) > SCHOOL_SAFE_RADIUS) { m.x = nx; m.z = nz; } m.mesh.rotation.y = Math.atan2(m.wx - m.x, m.wz - m.z); }
+        }
+        m.y = getTerrainHeight(m.x, m.z);
+        const hop = (m.typeKey === 'slime' || m.typeKey === 'slime_dark') ? Math.abs(Math.sin(elapsed * 4 + i)) * 0.25 : 0;
+        m.mesh.position.set(m.x, m.y + hop, m.z);
+        if (m.mesh.userData.hpBarBg) { m.mesh.userData.hpBarBg.lookAt(camera.position); m.mesh.userData.hpBarFg.lookAt(camera.position); }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.life -= dt; pt.vy -= 12 * dt;
+        pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt;
+        if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+      }
+
+      nearestInteract = findNearestInteract();
+      const promptEl = document.getElementById('interact-prompt'), touchUse = document.getElementById('t-use');
+      if (nearestInteract && !worldState.modalOpen) { promptEl.style.display = 'block'; promptEl.textContent = nearestInteract.label; touchUse.style.display = 'block'; }
+      else { promptEl.style.display = 'none'; touchUse.style.display = 'none'; }
+
+      updateHUD(); drawMinimap(); renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+    buildSchoolBase(); initCreatorUI(); rebuildPlayerWeaponsAndAvatar(); animate();
+  </script>
+</body>
+</html>
