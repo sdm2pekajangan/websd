@@ -258,6 +258,8 @@ tbody tr:hover td{background:var(--card2)}
 .rise{animation:rise .3s var(--ease-out) both;animation-delay:calc(var(--i,0)*40ms)}
 @media(prefers-reduced-motion:reduce){.rise{animation-name:fade}.rg{animation:none}.sk{animation:none}}
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>.seg button.locked{opacity:.45}.authbar{margin:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.authbar small{color:var(--mut,#64748b)}</style>
 </head>
 <body>
 
@@ -277,6 +279,10 @@ tbody tr:hover td{background:var(--card2)}
 </header>
 
 <main>
+  <div class="card authbar" id="authBar">
+    <small id="authInfo">Memuat…</small>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="gsiBtn"></div><button type="button" class="btn ghost sm" id="authOut" hidden>Keluar admin</button></div>
+  </div>
   <nav class="seg" role="tablist" aria-label="Menu Utama">
     <button role="tab" id="tD" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dasbor</button>
     <button role="tab" id="tA" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Absen</button>
@@ -575,11 +581,15 @@ function dl(nama, baris){
 let FORCE_DEMO = false;
 async function api(action, p = {}, body){
   if (!API_URL || FORCE_DEMO) return demo(action, p, body);
+  const idToken = (typeof AUTH !== 'undefined' && AUTH.read()) ? AUTH.read().token : '';
   let r;
-  if (body) r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, ...body}) });
-  else r = await fetch(API_URL + '?' + new URLSearchParams({action, ...p}));
+  if (body) r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action, idToken, ...body}) });
+  else r = await fetch(API_URL + '?' + new URLSearchParams({action, idToken, ...p}));
   const j = await r.json();
-  if (!j.ok) throw new Error(j.error);
+  if (!j.ok){
+    if (/^AUTH:/.test(j.error) && typeof AUTH !== 'undefined'){ AUTH.clear(); renderAuth(); }
+    throw new Error(String(j.error).replace(/^AUTH:\s*/, ''));
+  }
   return j.data;
 }
 
@@ -2122,7 +2132,9 @@ const TABS = {
   L: loadRep,
   S: loadSet
 };
+const ADMIN_TABS = ['A','S'];
 function tab(k){
+  if (ADMIN_TABS.includes(k) && !AUTH.read()){ toast('Menu ini khusus admin. Login dengan Google dulu.'); return; }
   S.curTab = k;
   $('#vP').hidden = true;
   for (const x in TABS){ $('#v' + x).hidden = x !== k; $('#t' + x).setAttribute('aria-selected', x === k); }
@@ -2187,5 +2199,56 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => tab(b.id
 tab('D');
 </script>
 <script src="assets/nav.js" defer></script>
+
+<script>
+/* ===== LOGIN ADMIN (GOOGLE) ===== */
+const GOOGLE_CLIENT_ID = '846176197451-9l3r3il5abpgee9tavmvn0kk4vmjdqou.apps.googleusercontent.com';
+const AUTH = {
+  key: 'sd_admin_idtoken',
+  read(){
+    try{
+      const t = sessionStorage.getItem(this.key); if (!t) return null;
+      const p = JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+      if (p.exp * 1000 < Date.now()){ this.clear(); return null; }
+      return { token: t, email: p.email || '', name: p.name || p.email || '' };
+    }catch(e){ this.clear(); return null; }
+  },
+  save(t){ try{ sessionStorage.setItem(this.key, t); }catch(e){} },
+  clear(){ try{ sessionStorage.removeItem(this.key); }catch(e){} }
+};
+function onGoogleCred(resp){
+  AUTH.save(resp.credential);
+  renderAuth();
+  toast('Login admin berhasil');
+  tab(S.curTab); // muat ulang tab aktif (yang tadi mungkin terkunci)
+}
+function logoutAdmin(){
+  AUTH.clear();
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  renderAuth();
+  if (ADMIN_TABS.includes(S.curTab)) tab('D');
+  toast('Sudah keluar dari mode admin');
+}
+function renderAuth(){
+  const u = AUTH.read();
+  $('#authInfo').textContent = u
+    ? 'Admin: ' + u.name + (u.email ? ' (' + u.email + ')' : '') + ' — bisa mengubah data'
+    : 'Mode publik: data bisa dilihat semua orang. Login admin untuk mengubah absensi & pengaturan.';
+  $('#gsiBtn').hidden = !!u;
+  $('#authOut').hidden = !u;
+  ADMIN_TABS.forEach(k => {
+    const b = $('#t' + k);
+    if (b){ b.classList.toggle('locked', !u); b.title = u ? '' : 'Khusus admin'; }
+  });
+}
+function initAuth(){
+  if (!window.google || !google.accounts){ return setTimeout(initAuth, 300); }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCred, auto_select: false });
+  google.accounts.id.renderButton($('#gsiBtn'), { theme:'outline', size:'medium', text:'signin_with', locale:'id' });
+  $('#authOut').onclick = logoutAdmin;
+  renderAuth();
+}
+document.addEventListener('DOMContentLoaded', initAuth);
+</script>
 </body>
 </html>
