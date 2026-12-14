@@ -239,6 +239,10 @@ tbody tr:hover td{background:var(--card2)}
 .ga-seg.t-tidak_tetap input:checked+span{background:var(--I)}
 .ga-seg.t-honorer input:checked+span{background:var(--S)}
 
+.khusus-row{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+@media(min-width:640px){.khusus-row{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;align-items:end}}
+.khusus-row label{font-size:11.5px;color:var(--mut);font-weight:600;display:block;margin-bottom:3px}
+
 .modal{position:fixed;inset:0;background:rgba(12,20,16,.55);backdrop-filter:blur(4px);z-index:30;display:none;place-items:center;padding:16px}
 .modal.on{display:grid}
 .mbox{width:100%;max-width:640px;max-height:86vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.28)}
@@ -399,10 +403,10 @@ const DEFAULT_CFG = {
   hariKerja: [1,2,3,4,5,6],
   jamMasuk: '07:00',
   jamPulang: '14:00',
-  jamPulangPiket: '14:10',          // Senin-Kamis, petugas piket
-  jamPulangAkhirPekan: '10:35',     // Jumat & Sabtu, bukan piket
-  jamPulangAkhirPekanPiket: '10:40',// Jumat & Sabtu, petugas piket
-  periodeKhusus: [],   // <-- baru
+  jamPulangPiket: '14:10',
+  jamPulangAkhirPekan: '10:35',
+  jamPulangAkhirPekanPiket: '10:40',
+  periodeKhusus: [],
   jamTarget: 7,
   jenisGuru: {},
   denda: {
@@ -448,7 +452,7 @@ function mergeCfg(src, fallback){
     jamPulangAkhirPekan: src.jamPulangAkhirPekan || base.jamPulangAkhirPekan,
     jamPulangAkhirPekanPiket: src.jamPulangAkhirPekanPiket || base.jamPulangAkhirPekanPiket,
     jamTarget: src.jamTarget || base.jamTarget,
-    periodeKhusus: Array.isArray(src.periodeKhusus) ? src.periodeKhusus : (base.periodeKhusus || []),  // <-- baru
+    periodeKhusus: Array.isArray(src.periodeKhusus) ? src.periodeKhusus : (base.periodeKhusus || []),
     jenisGuru: {...(src.jenisGuru || {})},
     denda: {
       aktif: src.denda?.aktif ?? base.denda.aktif,
@@ -682,7 +686,7 @@ function klas(r){
   return ['D','S','A','I'].find(x => a === x || b === x) || 'H';
 }
 
-/* ===== KATEGORI GURU, PIKET, RESOLUSI TIDAK ABSEN & ENGINE DENDA FLAT ===== */
+/* ===== KATEGORI GURU, PIKET, JAM PULANG & ENGINE DENDA ===== */
 function getJenisGuru(guruId){
   const saved = CFG.jenisGuru && CFG.jenisGuru[guruId];
   if (saved && JENIS_GURU[saved]) return saved;
@@ -698,11 +702,15 @@ const isPiketDay = (guruId, tanggal) => {
   const dow = new Date(tanggal + 'T00:00:00').getDay();
   return (CFG.piket.jadwal[dow] || []).includes(guruId);
 };
-// Jam pulang acuan: Jumat & Sabtu lebih awal; petugas piket punya jam sendiri.
+
+// Periode khusus (mis. Puasa, Masa Ujian) yang mencakup tanggal tertentu
 function periodeKhususAktif(tanggal){
-  return (CFG.periodeKhusus || []).find(p => p.dari && p.sampai && tanggal >= p.dari && tanggal <= p.sampai) || null;
+  return (CFG.periodeKhusus || []).find(p =>
+    p.dari && p.sampai && tanggal >= p.dari && tanggal <= p.sampai
+  ) || null;
 }
 
+// Jam pulang acuan: periode khusus dulu, lalu jam biasa (Jumat & Sabtu lebih awal, piket punya jam sendiri)
 function jamPulangAcuan(guruId, tanggal){
   const dow = new Date(tanggal + 'T00:00:00').getDay();
   const pk = guruId ? isPiketDay(guruId, tanggal) : false;
@@ -715,7 +723,6 @@ function jamPulangAcuan(guruId, tanggal){
     return khusus.jamPulang || CFG.jamPulang;
   }
 
-  // logika lama tetap di sini
   if (dow === 5 || dow === 6){
     return (pk && CFG.jamPulangAkhirPekanPiket) ? CFG.jamPulangAkhirPekanPiket : (CFG.jamPulangAkhirPekan || CFG.jamPulang);
   }
@@ -1834,16 +1841,17 @@ $('#csv').onclick = () => { if (S.repData) dl(`absensi_${S.repLabel}.csv`, [['Gu
 $('#csv2').onclick = () => { if (S.repRaw) dl(`absensi_harian_${S.repLabel}.csv`, [['Tanggal','Guru','Status datang','Jam datang','Status pulang','Jam pulang','Keterangan'], ...S.repRaw.map(r => [r.tanggal, r.nama, LBL[r.sd] || '', r.masuk, LBL[r.sp] || '', r.pulang, r.ket])]); };
 
 /* ===== 9. PENGATURAN & DIAGNOSA SHEET ===== */
-  function khususRowHtml(p = {}){
-  return `<div class="ga-row pk-khusus">
-    <input type="text" class="pk-nama" value="${esc(p.nama || '')}" placeholder="Nama (mis. Puasa)" style="flex:1;min-width:140px">
-    <input type="date" class="pk-dari" value="${p.dari || ''}" title="Mulai">
-    <input type="date" class="pk-sampai" value="${p.sampai || ''}" title="Selesai">
-    <input type="time" class="pk-jp" value="${p.jamPulang || ''}" title="Pulang Senin–Kamis">
-    <input type="time" class="pk-jpa" value="${p.jamPulangAkhirPekan || ''}" title="Pulang Jumat & Sabtu">
+function khususRowHtml(p = {}){
+  return `<div class="khusus-row pk-khusus">
+    <div><label>Nama periode</label><input type="text" class="pk-nama" value="${esc(p.nama || '')}" placeholder="mis. Puasa Ramadan"></div>
+    <div><label>Mulai</label><input type="date" class="pk-dari" value="${esc(p.dari || '')}"></div>
+    <div><label>Selesai</label><input type="date" class="pk-sampai" value="${esc(p.sampai || '')}"></div>
+    <div><label>Pulang Sen–Kam</label><input type="time" class="pk-jp" value="${esc(p.jamPulang || '')}"></div>
+    <div><label>Pulang Jum–Sab</label><input type="time" class="pk-jpa" value="${esc(p.jamPulangAkhirPekan || '')}"></div>
     <button type="button" class="btn danger sm pk-hapus">Hapus</button>
   </div>`;
 }
+
 async function loadSet(){
   $('#setBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
@@ -1900,10 +1908,6 @@ async function loadSet(){
     : '<span class="badge mut">Mode Demo (Lokal)</span>';
 
   $('#setBox').innerHTML = `
-  $('#tambahKhusus').onclick = () => $('#khususList').insertAdjacentHTML('beforeend', khususRowHtml());
-$('#khususList').onclick = e => {
-  if (e.target.classList.contains('pk-hapus')) e.target.closest('.pk-khusus').remove();
-};
     <div class="card hero rise">
       <div style="flex:1">
         <div style="margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${syncInfo} <button class="btn ghost sm" id="diagBtn">Cek Diagnosa Sheet</button></div>
@@ -1930,16 +1934,16 @@ $('#khususList').onclick = e => {
       </div>
     </div>
 
-<div class="card rise" style="--i:1">
-  <div class="card-head">
-    <h3>1b. Jam Pulang Khusus (Puasa, Masa Ujian, dll)</h3>
-    <button class="btn ghost sm" id="tambahKhusus">Tambah Periode</button>
-  </div>
-  <p class="mut" style="margin-top:0">Kosongkan jam untuk memakai jam pulang biasa. Periode yang kosong tanggalnya diabaikan.</p>
-  <div id="khususList" style="display:grid;gap:8px">
-    ${(CFG.periodeKhusus || []).map(khususRowHtml).join('')}
-  </div>
-</div>
+    <div class="card rise" style="--i:1b">
+      <div class="card-head">
+        <h3>1b. Jam Pulang Khusus (Puasa, Masa Ujian, dll)</h3>
+        <button class="btn ghost sm" id="tambahKhusus">Tambah Periode</button>
+      </div>
+      <p class="mut" style="margin-top:0">Periode khusus mengganti jam pulang biasa pada rentang tanggal tersebut. Kosongkan kolom jam untuk memakai jam biasa. Periode tanpa tanggal lengkap diabaikan.</p>
+      <div id="khususList" style="display:grid;gap:8px">
+        ${(CFG.periodeKhusus || []).map(p => khususRowHtml(p)).join('')}
+      </div>
+    </div>
 
     <div class="card rise" style="--i:2">
       <div class="card-head">
@@ -2043,6 +2047,14 @@ $('#khususList').onclick = e => {
     CFG.jamPulangAkhirPekanPiket = $('#cfgPulangAkhirPiket').value || '10:40';
     CFG.hariKerja = hk;
 
+    CFG.periodeKhusus = [...document.querySelectorAll('.pk-khusus')].map(r => ({
+      nama: r.querySelector('.pk-nama').value.trim() || 'Periode khusus',
+      dari: r.querySelector('.pk-dari').value,
+      sampai: r.querySelector('.pk-sampai').value,
+      jamPulang: r.querySelector('.pk-jp').value,
+      jamPulangAkhirPekan: r.querySelector('.pk-jpa').value
+    })).filter(p => p.dari && p.sampai);
+
     document.querySelectorAll('.cfg-jn:checked').forEach(i => { CFG.jenisGuru[i.dataset.gid] = i.value; });
 
     const newTarif = structuredClone(DEFAULT_CFG.denda.tarif);
@@ -2066,13 +2078,7 @@ $('#khususList').onclick = e => {
       if (inp) CFG.piket.tugas[day] = inp.value.trim();
       CFG.piket.jadwal[day] = [...document.querySelectorAll(`.cfg-pkguru[data-day="${day}"]:checked`)].map(i => i.value);
     });
-CFG.periodeKhusus = [...document.querySelectorAll('.pk-khusus')].map(r => ({
-  nama: r.querySelector('.pk-nama').value.trim() || 'Periode khusus',
-  dari: r.querySelector('.pk-dari').value,
-  sampai: r.querySelector('.pk-sampai').value,
-  jamPulang: r.querySelector('.pk-jp').value,
-  jamPulangAkhirPekan: r.querySelector('.pk-jpa').value
-})).filter(p => p.dari && p.sampai);
+
     pushConfigToSheet('Pengaturan kategori guru, denda flat & piket sinkron ke Sheets');
   }
 
@@ -2086,6 +2092,10 @@ CFG.periodeKhusus = [...document.querySelectorAll('.pk-khusus')].map(r => ({
 
   $('#saveAllCfg').onclick = collectAndSave;
   $('#saveAllCfg2').onclick = collectAndSave;
+  $('#tambahKhusus').onclick = () => $('#khususList').insertAdjacentHTML('beforeend', khususRowHtml());
+  $('#khususList').onclick = e => {
+    if (e.target.classList.contains('pk-hapus')) e.target.closest('.pk-khusus').remove();
+  };
   $('#autoPiketBtn').onclick = () => {
     if (!S.guru.length) return toast('Daftar guru belum tersedia');
     const activeDays = [1,2,3,4,5,6].filter(x => CFG.hariKerja.includes(x));
@@ -2120,6 +2130,7 @@ function tab(k){
   TABS[k]();
   $('#t' + k).scrollIntoView({inline:'center', block:'nearest', behavior:'smooth'});
 }
+
 /* ===== TOMBOL SINKRON MESIN FINGERPRINT ===== */
 // Isi dua nilai ini setelah Code.gs penerima di-deploy. Kalau dibiarkan GANTI_..., aplikasi
 // akan menanyakannya sekali di HP/browser ini lalu mengingatnya.
@@ -2151,7 +2162,7 @@ async function sinkronMesin(){
   b.disabled = true;
   try {
     const m = await syncCall(c, 'minta');
-    for (let i = 0; i < 30; i++){          // menunggu sampai sekitar 90 detik
+    for (let i = 0; i < 30; i++){
       b.textContent = 'Menunggu mesin… ' + (i * 3) + 'd';
       await new Promise(r => setTimeout(r, 3000));
       const s = await syncCall(c, 'status');
@@ -2164,7 +2175,7 @@ async function sinkronMesin(){
     }
     toast('Komputer mesin belum merespons. Pastikan komputer sekolah menyala dan terhubung internet.');
   } catch (e) {
-    try { localStorage.removeItem('sync_mesin_cfg'); } catch {}   // salah URL/kode: tanya lagi di klik berikutnya
+    try { localStorage.removeItem('sync_mesin_cfg'); } catch {}
     toast('Gagal menghubungi penerima: ' + e.message);
   } finally {
     syncBusy = false; b.disabled = false; b.textContent = label;
