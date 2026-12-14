@@ -402,6 +402,7 @@ const DEFAULT_CFG = {
   jamPulangPiket: '14:10',          // Senin-Kamis, petugas piket
   jamPulangAkhirPekan: '10:35',     // Jumat & Sabtu, bukan piket
   jamPulangAkhirPekanPiket: '10:40',// Jumat & Sabtu, petugas piket
+  periodeKhusus: [],   // <-- baru
   jamTarget: 7,
   jenisGuru: {},
   denda: {
@@ -447,6 +448,7 @@ function mergeCfg(src, fallback){
     jamPulangAkhirPekan: src.jamPulangAkhirPekan || base.jamPulangAkhirPekan,
     jamPulangAkhirPekanPiket: src.jamPulangAkhirPekanPiket || base.jamPulangAkhirPekanPiket,
     jamTarget: src.jamTarget || base.jamTarget,
+    periodeKhusus: Array.isArray(src.periodeKhusus) ? src.periodeKhusus : (base.periodeKhusus || []),  // <-- baru
     jenisGuru: {...(src.jenisGuru || {})},
     denda: {
       aktif: src.denda?.aktif ?? base.denda.aktif,
@@ -697,9 +699,23 @@ const isPiketDay = (guruId, tanggal) => {
   return (CFG.piket.jadwal[dow] || []).includes(guruId);
 };
 // Jam pulang acuan: Jumat & Sabtu lebih awal; petugas piket punya jam sendiri.
+function periodeKhususAktif(tanggal){
+  return (CFG.periodeKhusus || []).find(p => p.dari && p.sampai && tanggal >= p.dari && tanggal <= p.sampai) || null;
+}
+
 function jamPulangAcuan(guruId, tanggal){
   const dow = new Date(tanggal + 'T00:00:00').getDay();
   const pk = guruId ? isPiketDay(guruId, tanggal) : false;
+  const khusus = periodeKhususAktif(tanggal);
+
+  if (khusus){
+    if (dow === 5 || dow === 6){
+      return khusus.jamPulangAkhirPekan || CFG.jamPulangAkhirPekan || CFG.jamPulang;
+    }
+    return khusus.jamPulang || CFG.jamPulang;
+  }
+
+  // logika lama tetap di sini
   if (dow === 5 || dow === 6){
     return (pk && CFG.jamPulangAkhirPekanPiket) ? CFG.jamPulangAkhirPekanPiket : (CFG.jamPulangAkhirPekan || CFG.jamPulang);
   }
@@ -1818,6 +1834,16 @@ $('#csv').onclick = () => { if (S.repData) dl(`absensi_${S.repLabel}.csv`, [['Gu
 $('#csv2').onclick = () => { if (S.repRaw) dl(`absensi_harian_${S.repLabel}.csv`, [['Tanggal','Guru','Status datang','Jam datang','Status pulang','Jam pulang','Keterangan'], ...S.repRaw.map(r => [r.tanggal, r.nama, LBL[r.sd] || '', r.masuk, LBL[r.sp] || '', r.pulang, r.ket])]); };
 
 /* ===== 9. PENGATURAN & DIAGNOSA SHEET ===== */
+  function khususRowHtml(p = {}){
+  return `<div class="ga-row pk-khusus">
+    <input type="text" class="pk-nama" value="${esc(p.nama || '')}" placeholder="Nama (mis. Puasa)" style="flex:1;min-width:140px">
+    <input type="date" class="pk-dari" value="${p.dari || ''}" title="Mulai">
+    <input type="date" class="pk-sampai" value="${p.sampai || ''}" title="Selesai">
+    <input type="time" class="pk-jp" value="${p.jamPulang || ''}" title="Pulang Senin–Kamis">
+    <input type="time" class="pk-jpa" value="${p.jamPulangAkhirPekan || ''}" title="Pulang Jumat & Sabtu">
+    <button type="button" class="btn danger sm pk-hapus">Hapus</button>
+  </div>`;
+}
 async function loadSet(){
   $('#setBox').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try {
@@ -1874,6 +1900,10 @@ async function loadSet(){
     : '<span class="badge mut">Mode Demo (Lokal)</span>';
 
   $('#setBox').innerHTML = `
+  $('#tambahKhusus').onclick = () => $('#khususList').insertAdjacentHTML('beforeend', khususRowHtml());
+$('#khususList').onclick = e => {
+  if (e.target.classList.contains('pk-hapus')) e.target.closest('.pk-khusus').remove();
+};
     <div class="card hero rise">
       <div style="flex:1">
         <div style="margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${syncInfo} <button class="btn ghost sm" id="diagBtn">Cek Diagnosa Sheet</button></div>
@@ -1899,6 +1929,17 @@ async function loadSet(){
         <div class="pk-chips">${hariCheckboxes}</div>
       </div>
     </div>
+
+<div class="card rise" style="--i:1">
+  <div class="card-head">
+    <h3>1b. Jam Pulang Khusus (Puasa, Masa Ujian, dll)</h3>
+    <button class="btn ghost sm" id="tambahKhusus">Tambah Periode</button>
+  </div>
+  <p class="mut" style="margin-top:0">Kosongkan jam untuk memakai jam pulang biasa. Periode yang kosong tanggalnya diabaikan.</p>
+  <div id="khususList" style="display:grid;gap:8px">
+    ${(CFG.periodeKhusus || []).map(khususRowHtml).join('')}
+  </div>
+</div>
 
     <div class="card rise" style="--i:2">
       <div class="card-head">
@@ -2025,7 +2066,13 @@ async function loadSet(){
       if (inp) CFG.piket.tugas[day] = inp.value.trim();
       CFG.piket.jadwal[day] = [...document.querySelectorAll(`.cfg-pkguru[data-day="${day}"]:checked`)].map(i => i.value);
     });
-
+CFG.periodeKhusus = [...document.querySelectorAll('.pk-khusus')].map(r => ({
+  nama: r.querySelector('.pk-nama').value.trim() || 'Periode khusus',
+  dari: r.querySelector('.pk-dari').value,
+  sampai: r.querySelector('.pk-sampai').value,
+  jamPulang: r.querySelector('.pk-jp').value,
+  jamPulangAkhirPekan: r.querySelector('.pk-jpa').value
+})).filter(p => p.dari && p.sampai);
     pushConfigToSheet('Pengaturan kategori guru, denda flat & piket sinkron ke Sheets');
   }
 
