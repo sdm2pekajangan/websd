@@ -204,5 +204,6 @@ new IntersectionObserver(e=>$("#hero").classList.toggle("p",!e[0].isIntersecting
 fetch("bupeng.json?v=1").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;["hafalan_juz_amma","doa_harian","hadis","bacaan_shalat","praktek_ibadah"].forEach(c=>d[c].forEach(i=>MAP[i.id]=i));draw()})
  .catch(()=>{$("#ls").innerHTML='<p class="em">Materi belum bisa dimuat. Periksa koneksi lalu <button onclick="location.reload()" style="color:var(--goldt);font-weight:700;min-height:44px;padding:0 8px">coba lagi</button>.</p>'});
 </script>
+<script src="assets/nav.js" defer></script>
 </body>
 </html>
