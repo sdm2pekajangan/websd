@@ -1581,7 +1581,7 @@
       canteen:     { cat: 'buildings', label: 'Kantin', icon: 'canteen', w: 7.6, d: 5.6, stackable: true },
       stairs:      { cat: 'buildings', label: 'Tangga Lt.2', icon: 'stairs', w: 1.6, d: 5.0, stackable: false },
       court:       { cat: 'buildings', label: 'Lap. Basket', icon: 'court', w: 11, d: 7, stackable: false },
-      masjid:      { cat: 'buildings', label: 'Masjid Al-Mujahidin', icon: 'masjid', w: 10, d: 8, stackable: false },
+      masjid:      { cat: 'buildings', label: 'Masjid Al-Mujahidin', icon: 'masjid', w: 10, d: 11.5, stackable: false },
 
       sd_fence_unit:   { cat: 'props', label: 'Pagar Besi', icon: 'fence', w: 4.0, d: 0.7, stackable: false },
       sd_gate_unit:    { cat: 'props', label: 'Gerbang Besi', icon: 'gate', w: 4.2, d: 0.8, stackable: false },
@@ -3130,8 +3130,48 @@
         addBox(1.05, 2.7, 0.12, -0.55, 1.85, D / 2 - 0.1, doorMat);
         addBox(1.05, 2.7, 0.12, 0.55, 1.85, D / 2 - 0.1, doorMat);
 
-        addBox(4.6, 0.25, 0.9, 0, 0.125, D / 2 + 0.45, getSharedMat(0xf1f5f9, 0.6));
-        addBox(2.4, 0.03, 0.8, 0, 0.265, D / 2 + 0.45, getSharedMat(0x1d4ed8, 0.9));
+        // Teras (veranda) dengan deretan lengkung runcing di depan, seperti foto
+        const VD = 2.5, VZ0 = D / 2 - 0.1, VC = VZ0 + VD / 2, VF = VZ0 + VD;
+        addBox(W + 0.4, 0.5, VD, 0, 0.25, VC, getSharedMat(0xf1f5f9, 0.6));
+        addBox(W + 0.6, 0.3, VD + 0.2, 0, 4.2, VC, getSharedMat(0xf8fafc, 0.8));
+        const pillarMat = (i) => getSharedMat(i % 2 ? 0x565f6b : 0x4b5563, 0.9);
+        for (const px of [-4.8, -2.4, 0, 2.4, 4.8]) {
+          for (let i = 0; i < 3; i++) {
+            addBox(0.6, 1.18, 0.6, px, 0.5 + 0.59 + i * 1.18, VF - 0.3, pillarMat(i));
+          }
+        }
+        const vArchShape = new THREE.Shape();
+        vArchShape.moveTo(-1.0, 0);
+        vArchShape.lineTo(-1.0, 2.2);
+        vArchShape.quadraticCurveTo(-1.0, 3.0, 0, 3.4);
+        vArchShape.quadraticCurveTo(1.0, 3.0, 1.0, 2.2);
+        vArchShape.lineTo(1.0, 0);
+        vArchShape.closePath();
+        const vArchHole = new THREE.Path();
+        vArchHole.moveTo(-0.8, 0);
+        vArchHole.lineTo(-0.8, 2.1);
+        vArchHole.quadraticCurveTo(-0.8, 2.7, 0, 3.0);
+        vArchHole.quadraticCurveTo(0.8, 2.7, 0.8, 2.1);
+        vArchHole.lineTo(0.8, 0);
+        vArchHole.closePath();
+        vArchShape.holes.push(vArchHole);
+        const vArchGeo = getSharedGeo('msj_varch', () => new THREE.ExtrudeGeometry(vArchShape, { depth: 0.2, bevelEnabled: false }));
+        for (const ox of [-3.6, -1.2, 1.2, 3.6]) {
+          const va = new THREE.Mesh(vArchGeo, trimMat);
+          va.position.set(ox, 0.5, VF - 0.5);
+          g.add(va);
+        }
+        // Panel ukiran pada daun pintu
+        const carveMat = getSharedMat(0x5b3418, 0.7);
+        for (const dx of [-0.55, 0.55]) {
+          for (const py of [1.0, 1.9, 2.6]) {
+            addBox(0.5, 0.5, 0.05, dx, py, D / 2 - 0.02, carveMat);
+          }
+        }
+
+        // Tangga putih dan karpet biru di depan teras
+        addBox(4.6, 0.25, 0.9, 0, 0.125, VF + 0.45, getSharedMat(0xf1f5f9, 0.6));
+        addBox(2.4, 0.03, 0.8, 0, 0.265, VF + 0.45, getSharedMat(0x1d4ed8, 0.9));
       }
       enableShadows(g);
       g.scale.setScalar(SKALA_KELAS * (type === 'sd_front_fence' ? 0.5 : 1));
@@ -5307,7 +5347,7 @@
         {"id": "lampu_depan_3", "type": "lamp_front", "x": -3.5, "z": 43.5, "rotation": 0, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
         {"id": "b_1795779480293_gi4g", "type": "sd_front_fence", "x": -3.5, "z": 48, "rotation": 0, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
         {"id": "b_1795779634819_i842", "type": "sd_mural_wall", "x": 8, "z": 17, "rotation": 0, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
-        {"id": "b_masjid_al_mujahidin", "type": "masjid", "x": 17, "z": 17, "rotation": -1.5707963267948966, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
+        {"id": "b_masjid_al_mujahidin", "type": "masjid", "x": 19.5, "z": 17, "rotation": 1.5707963267948966, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
         {"id": "b_1795785315891_zmen", "type": "tree_mango", "x": -20.5, "z": -27.5, "rotation": 0, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
         {"id": "b_1795785325847_3ssk", "type": "tree_mango", "x": -19, "z": 42, "rotation": 0, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
         {"id": "b_1795785329271_uacq", "type": "tree_mango", "x": 14.5, "z": 47.5, "rotation": 0, "floor": 1, "parentId": null, "stairSide": "right", "stairStyle": "blue_steel", "extraOpts": {}},
