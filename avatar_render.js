@@ -3,6 +3,21 @@
 // Pemakaian: import { buatTeksturWajah, pasangKepalaDanWajah, isHijab } from './avatar_render.js';
 // THREE diteruskan dari halaman (tidak di-import di sini) agar versi three.js tidak bentrok.
 
+
+/* Material gaya kartun (toon) untuk avatar: sama dengan karakter di denah.
+   roughness/metalness dibuang karena tidak dipakai oleh MeshToonMaterial. */
+let _toonSteps = null;
+export function toonMat(THREE, o = {}) {
+  if (!_toonSteps) {
+    _toonSteps = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
+    _toonSteps.minFilter = THREE.NearestFilter;
+    _toonSteps.magFilter = THREE.NearestFilter;
+    _toonSteps.needsUpdate = true;
+  }
+  const { roughness, metalness, ...rest } = o;
+  return new THREE.MeshToonMaterial({ gradientMap: _toonSteps, ...rest });
+}
+
 export function isHijab(hairId) {
   return hairId === 'hijab' || hairId === 'hijab_bergo' || hairId === 'hijab_syari';
 }
@@ -307,7 +322,7 @@ export function buatTeksturWajah(THREE, av) {
 export function pasangKepalaDanWajah(THREE, av, opt) {
   const { headGroup, upperBody, texList = [], hasBackpack = false, aksColorDefault = '#dc2626' } = opt;
   // Rambut / Hijab
-  const hairMat = new THREE.MeshStandardMaterial({ color: av.warnaRambut, roughness: 0.75 });
+  const hairMat = toonMat(THREE, { color: av.warnaRambut, roughness: 0.75 });
   const gayaRambut = av.rambut === 'topi' ? 'pendek' : av.rambut;
   const pakaiHijab = isHijab(gayaRambut);
 
@@ -373,7 +388,7 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
       }
     } else if (gayaRambut === 'kuncir') {
       for (const side of [-1, 1]) {
-        const ikat = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshStandardMaterial({ color: av.warnaKepala || '#ef4444' }));
+        const ikat = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), toonMat(THREE, { color: av.warnaKepala || '#ef4444' }));
         ikat.position.set(side * 0.33, 0.16, -0.12);
         const ekor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.12), hairMat);
         ekor.position.set(side * 0.36, -0.02, -0.14);
@@ -429,7 +444,7 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
   const kepalaAks = av.kepala || 'none';
   const hatYOff = pakaiHijab ? 0.02 : 0;
   const aksColor = av.warnaKepala || '#dc2626';
-  const aksMat = new THREE.MeshStandardMaterial({ color: aksColor, roughness: 0.6 });
+  const aksMat = toonMat(THREE, { color: aksColor, roughness: 0.6 });
 
   if (kepalaAks === 'topi') {
     const kubah = new THREE.Mesh(new THREE.BoxGeometry(0.63, 0.15, 0.63), aksMat);
@@ -439,24 +454,24 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
     headGroup.add(kubah, visor);
   } else if (kepalaAks === 'peci' || kepalaAks === 'peci_putih') {
     const peciColor = kepalaAks === 'peci_putih' ? 0xf8fafc : 0x111827;
-    const peci = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.32, 0.15, 16), new THREE.MeshStandardMaterial({ color: peciColor, roughness: 0.8 }));
+    const peci = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.32, 0.15, 16), toonMat(THREE, { color: peciColor, roughness: 0.8 }));
     peci.position.set(0, 0.37 + hatYOff, 0);
     headGroup.add(peci);
   } else if (kepalaAks === 'blangkon') {
-    const blMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12 });
+    const blMat = toonMat(THREE, { color: 0x7c2d12 });
     const pita = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.12, 0.64), blMat);
     pita.position.set(0, 0.32 + hatYOff, 0);
-    const garis = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.03, 0.66), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    const garis = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.03, 0.66), toonMat(THREE, { color: 0xfacc15 }));
     garis.position.set(0, 0.39 + hatYOff, 0);
     const simpul = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.12), blMat);
     simpul.position.set(0, 0.32 + hatYOff, -0.36);
     headGroup.add(pita, garis, simpul);
   } else if (kepalaAks === 'baret') {
-    const baretMat = new THREE.MeshStandardMaterial({ color: aksColor, roughness: 0.7 });
+    const baretMat = toonMat(THREE, { color: aksColor, roughness: 0.7 });
     const baret = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.29, 0.12, 18), baretMat);
     baret.position.set(0.05, 0.38 + hatYOff, 0);
     baret.rotation.z = -0.14;
-    const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.03), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.03), toonMat(THREE, { color: 0xfacc15 }));
     emblem.position.set(-0.14, 0.37 + hatYOff, 0.31);
     headGroup.add(baret, emblem);
   } else if (kepalaAks === 'bando') {
@@ -468,7 +483,7 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
     headGroup.add(bando, bL, bR);
   } else if (kepalaAks === 'telinga_kucing') {
     const earGeo = new THREE.ConeGeometry(0.11, 0.22, 4);
-    const innerMat = new THREE.MeshStandardMaterial({ color: 0xfda4af });
+    const innerMat = toonMat(THREE, { color: 0xfda4af });
     for (const side of [-1, 1]) {
       const ear = new THREE.Mesh(earGeo, aksMat);
       ear.position.set(side * 0.2, 0.43 + hatYOff, 0.04);
@@ -497,14 +512,14 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 14), aksMat);
       cup.rotation.z = Math.PI / 2;
       cup.position.set(side * 0.35, 0.04, 0);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 14), toonMat(THREE, { color: 0x0f172a }));
       pad.rotation.z = Math.PI / 2;
       pad.position.set(side * 0.31, 0.04, 0);
       headGroup.add(cup, pad);
     }
     headGroup.add(band);
   } else if (kepalaAks === 'mahkota') {
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.55, roughness: 0.25 });
+    const goldMat = toonMat(THREE, { color: 0xfacc15, metalness: 0.55, roughness: 0.25 });
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.23, 0.08, 12), goldMat);
     base.position.set(0, 0.37 + hatYOff, 0);
     headGroup.add(base);
@@ -517,14 +532,14 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
   } else if (kepalaAks === 'helm') {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), aksMat);
     dome.position.set(0, 0.2 + hatYOff, 0);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.66), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.66), toonMat(THREE, { color: 0xffffff }));
     stripe.position.set(0, 0.42 + hatYOff, 0);
     headGroup.add(dome, stripe);
   }
 
   // Kacamata
   if (av.kacamata !== 'none') {
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+    const frameMat = toonMat(THREE, { color: 0x0f172a, roughness: 0.3 });
     if (av.kacamata === 'bulat') {
       const lRim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 8, 16), frameMat);
       lRim.position.set(-0.095, 0.02, 0.262);
@@ -536,7 +551,7 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
       for (const sx of [-0.095, 0.095]) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.025), frameMat);
         bar.position.set(sx, 0.055, 0.262);
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.015), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35 }));
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.06, 0.015), toonMat(THREE, { color: 0xe0f2fe, transparent: true, opacity: 0.35 }));
         lens.position.set(sx, 0.02, 0.26);
         headGroup.add(bar, lens);
       }
@@ -544,7 +559,7 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
       bridge.position.set(0, 0.055, 0.262);
       headGroup.add(bridge);
     } else if (av.kacamata === 'bintang') {
-      const starMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.3 });
+      const starMat = toonMat(THREE, { color: 0xfacc15, roughness: 0.25, metalness: 0.3 });
       for (const sx of [-0.095, 0.095]) {
         const star = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 5), starMat);
         star.rotation.x = Math.PI / 2;
@@ -555,15 +570,15 @@ export function pasangKepalaDanWajah(THREE, av, opt) {
       bridge.position.set(0, 0.03, 0.262);
       headGroup.add(bridge);
     } else if (av.kacamata === 'goggles') {
-      const gMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2 });
+      const gMat = toonMat(THREE, { color: 0x0284c7, roughness: 0.2 });
       const gLens = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.13, 0.04), gMat);
       gLens.position.set(0, 0.03, 0.265);
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.54), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.54), toonMat(THREE, { color: 0x1e293b }));
       strap.position.set(0, 0.03, 0);
       headGroup.add(gLens, strap);
     } else {
       const isDark = av.kacamata === 'hitam';
-      const lensMat = new THREE.MeshStandardMaterial({
+      const lensMat = toonMat(THREE, {
         color: isDark ? 0x09090b : 0xbae6fd,
         transparent: !isDark,
         opacity: isDark ? 0.95 : 0.35

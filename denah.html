@@ -3060,18 +3060,24 @@
       if (!g) { g = creator(); CHAR_GEO_CACHE.set(key, g); }
       return g;
     }
+    /* Gaya kartun: bayangan dibagi tiga tingkat (terang, sedang, gelap) */
+    const TOON_STEPS = (() => {
+      const t = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
+      t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+      return t;
+    })();
     function getCharMat(col, roughness = 0.75, metalness = 0, overrideCol = null, transparent = false, opacity = 1) {
       const val = overrideCol !== null ? overrideCol : col;
-      const key = `${val}|${roughness}|${metalness}|${transparent ? 1 : 0}|${opacity}`;
+      const key = `${val}|${transparent ? 1 : 0}|${opacity}`;
       let m = CHAR_MAT_CACHE.get(key);
       if (!m) {
-        m = new THREE.MeshStandardMaterial({ color: val, roughness, metalness, transparent, opacity });
+        m = new THREE.MeshToonMaterial({ color: val, gradientMap: TOON_STEPS, transparent, opacity });
         CHAR_MAT_CACHE.set(key, m);
       }
       return m;
     }
 
-    const BATIK_SHIRT_MAT = new THREE.MeshStandardMaterial({ map: batikHijauTex, roughness: 0.8 });
+    const BATIK_SHIRT_MAT = new THREE.MeshToonMaterial({ map: batikHijauTex, gradientMap: TOON_STEPS });
     const CHAR_HITBOX_GEO = new THREE.CylinderGeometry(0.75, 0.75, 2.3, 8);
     const CHAR_HITBOX_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     const CHAR_ARM_GEO = (() => {
@@ -5780,6 +5786,12 @@
       povUpdate(dt);
 
       for (const ch of state.characters) {
+        if (ch.parts && ch.mesh && ch.mesh.visible) {
+          ch.idlePhase = ch.idlePhase ?? Math.random() * Math.PI * 2;
+          const t = elapsed * 2.4 + ch.idlePhase;
+          ch.parts.upperBody.scale.y = 1 + 0.025 * Math.sin(t);
+          ch.parts.headGroup.rotation.z = 0.05 * Math.sin(t * 0.5);
+        }
         if (urusTugas(ch, dt, elapsed)) continue;
         if (ch.linked && !ch.mesh.visible) continue;
         ch.stateTimer -= dt;

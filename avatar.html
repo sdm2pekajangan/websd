@@ -543,7 +543,7 @@
   </aside>
 
   <script type="module">
-    import { buatTeksturWajah, pasangKepalaDanWajah, isHijab } from './avatar_render.js';
+    import { buatTeksturWajah, pasangKepalaDanWajah, isHijab, toonMat } from './avatar_render.js';
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -828,7 +828,7 @@
 
     const podium = new THREE.Mesh(
       new THREE.CylinderGeometry(0.95, 1.05, 0.16, 36),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
+      toonMat(THREE, { color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
     );
     podium.position.y = -0.08;
     podium.receiveShadow = true;
@@ -940,9 +940,9 @@
       if (patternMode === 'batik' || patternMode === 'kotak' || patternMode === 'garis') {
         const pTex = createPatternTexture(patternMode, shirtColorHex);
         lastTextures.push(pTex);
-        shirtMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.78 });
+        shirtMat = toonMat(THREE, { map: pTex, roughness: 0.78 });
       } else {
-        shirtMat = new THREE.MeshStandardMaterial({ color: shirtColorHex, roughness: 0.78 });
+        shirtMat = toonMat(THREE, { color: shirtColorHex, roughness: 0.78 });
       }
 
       const group = new THREE.Group();
@@ -961,8 +961,8 @@
       // Kepala
       const faceTex = createFaceTexture(av);
       lastTextures.push(faceTex);
-      const sideMat = new THREE.MeshStandardMaterial({ color: av.kulit, roughness: 0.72 });
-      const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.72 });
+      const sideMat = toonMat(THREE, { color: av.kulit, roughness: 0.72 });
+      const faceMat = toonMat(THREE, { map: faceTex, roughness: 0.72 });
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]);
       head.castShadow = true;
       headGroup.add(head);
@@ -980,7 +980,7 @@
 
       // Rompi jika dipilih
       if (patternMode === 'rompi') {
-        const vestMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
+        const vestMat = toonMat(THREE, { color: pantsColor, roughness: 0.8 });
         const vL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.62, 0.35), vestMat);
         vL.position.set(-0.18, 0.33, 0);
         const vR = vL.clone(); vR.position.x = 0.18;
@@ -990,26 +990,26 @@
       }
 
       if (!isTeacher) {
-        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.04), new THREE.MeshStandardMaterial({ color: uInfo.tie }));
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.34, 0.04), toonMat(THREE, { color: uInfo.tie }));
         tie.position.set(0, 0.45, 0.175);
-        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.35), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.35), toonMat(THREE, { color: 0x0f172a }));
         belt.position.y = 0.04;
         upperBody.add(tie, belt);
       } else {
-        const lanyard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.04), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        const lanyard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.04), toonMat(THREE, { color: 0xfacc15 }));
         lanyard.position.set(0, 0.42, 0.175);
-        const card = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.045), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        const card = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.045), toonMat(THREE, { color: 0xffffff }));
         card.position.set(0, 0.27, 0.178);
         upperBody.add(lanyard, card);
       }
 
       // Aksesoris Badan
       const bagColor = av.warnaTas || '#1e293b';
-      const bagMat = new THREE.MeshStandardMaterial({ color: bagColor, roughness: 0.7 });
+      const bagMat = toonMat(THREE, { color: bagColor, roughness: 0.7 });
       if (av.aksesorisBadan === 'ransel') {
         const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.2), bagMat);
         bag.position.set(0, 0.37, -0.25);
-        const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.22), new THREE.MeshStandardMaterial({ color: uInfo.tie }));
+        const bagStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.22), toonMat(THREE, { color: uInfo.tie }));
         bagStripe.position.set(0, 0.42, -0.255);
         upperBody.add(bag, bagStripe);
       } else if (av.aksesorisBadan === 'selempang') {
@@ -1044,55 +1044,55 @@
       // Item di Tangan (Tersedia untuk Siswa & Guru!)
       if (editor.item !== 'none') {
         if (editor.item === 'book') {
-          const book = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.22), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+          const book = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.22), toonMat(THREE, { color: 0xf59e0b }));
           book.position.set(0.05, -0.42, 0.08);
           rightArm.add(book);
         } else if (editor.item === 'ball') {
-          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshStandardMaterial({ color: 0xea580c }));
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), toonMat(THREE, { color: 0xea580c }));
           ball.position.set(0.06, -0.46, 0.05);
           rightArm.add(ball);
         } else if (editor.item === 'bottle') {
-          const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+          const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 10), toonMat(THREE, { color: 0x38bdf8 }));
           bottle.position.set(0.04, -0.44, 0.06);
           rightArm.add(bottle);
         } else if (editor.item === 'pencil') {
-          const bodyP = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+          const bodyP = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), toonMat(THREE, { color: 0xfacc15 }));
           bodyP.rotation.x = Math.PI / 3;
           bodyP.position.set(0.04, -0.46, 0.14);
-          const tipP = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0xfde0c2 }));
+          const tipP = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 8), toonMat(THREE, { color: 0xfde0c2 }));
           tipP.rotation.x = Math.PI / 3;
           tipP.position.set(0.04, -0.32, 0.36);
           rightArm.add(bodyP, tipP);
         } else if (editor.item === 'trophy') {
-          const gMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5, roughness: 0.25 });
+          const gMat = toonMat(THREE, { color: 0xfacc15, metalness: 0.5, roughness: 0.25 });
           const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.18, 12), gMat);
           cup.position.set(0.04, -0.42, 0.12);
-          const baseT = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.12), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          const baseT = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.12), toonMat(THREE, { color: 0x78350f }));
           baseT.position.set(0.04, -0.52, 0.12);
           rightArm.add(cup, baseT);
         } else if (editor.item === 'mic') {
-          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.24, 8), toonMat(THREE, { color: 0x1e293b }));
           stick.rotation.x = -0.6;
           stick.position.set(0.02, -0.45, 0.12);
-          const headM = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5 }));
+          const headM = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), toonMat(THREE, { color: 0x94a3b8, metalness: 0.5 }));
           headM.position.set(0.02, -0.35, 0.2);
           rightArm.add(stick, headM);
         } else if (editor.item === 'tablet') {
-          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.2), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.26, 0.2), toonMat(THREE, { color: 0x1e293b }));
           tab.position.set(0.05, -0.44, 0.1);
-          const scr = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.21, 0.16), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+          const scr = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.21, 0.16), toonMat(THREE, { color: 0x38bdf8 }));
           scr.position.set(0.05, -0.44, 0.1);
           rightArm.add(tab, scr);
         } else if (editor.item === 'flag') {
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.65, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.65, 8), toonMat(THREE, { color: 0xe2e8f0 }));
           pole.position.set(0.04, -0.25, 0.12);
-          const flagTop = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+          const flagTop = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.28), toonMat(THREE, { color: 0xdc2626 }));
           flagTop.position.set(0.04, 0.01, 0.26);
-          const flagBot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+          const flagBot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.28), toonMat(THREE, { color: 0xffffff }));
           flagBot.position.set(0.04, -0.13, 0.26);
           rightArm.add(pole, flagTop, flagBot);
         } else if (editor.item === 'lunchbox') {
-          const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.22), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.22), toonMat(THREE, { color: 0x22c55e }));
           box.position.set(0.05, -0.5, 0.06);
           rightArm.add(box);
         }
@@ -1103,7 +1103,7 @@
         const skirtH = isTeacher ? 0.56 : 0.45;
         const skirt = new THREE.Mesh(
           new THREE.CylinderGeometry(0.28, 0.39, skirtH, 14),
-          new THREE.MeshStandardMaterial({ color: pantsColor })
+          toonMat(THREE, { color: pantsColor })
         );
         skirt.position.y = isTeacher ? 0.44 : 0.50;
         bodyRoot.add(skirt);
@@ -1113,11 +1113,11 @@
       function buildLeg(xOff) {
         const leg = new THREE.Group();
         leg.position.set(xOff, 0.66, 0);
-        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.22), new THREE.MeshStandardMaterial({ color: pantsColor }));
+        const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.38, 0.22), toonMat(THREE, { color: pantsColor }));
         thigh.position.y = -0.19;
-        const sock = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.18), new THREE.MeshStandardMaterial({ color: isTeacher ? pantsColor : 0xffffff }));
+        const sock = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.18), toonMat(THREE, { color: isTeacher ? pantsColor : 0xffffff }));
         sock.position.y = -0.46;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.28), new THREE.MeshStandardMaterial({ color: shoeColor }));
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.28), toonMat(THREE, { color: shoeColor }));
         shoe.position.set(0, -0.58, 0.04);
         leg.add(thigh, sock, shoe);
         return leg;
