@@ -402,6 +402,25 @@ const DEFAULT_CFG = {
   jamPulangPiket: '14:10',          // Senin-Kamis, petugas piket
   jamPulangAkhirPekan: '10:35',     // Jumat & Sabtu, bukan piket
   jamPulangAkhirPekanPiket: '10:40',// Jumat & Sabtu, petugas piket
+  jadwalKhusus: [
+  {
+    tanggal: '2026-12-15',
+    jamPulang: '11:30',
+    jamPulangPiket: '11:40',
+    aktif: true,
+    keterangan: 'Pulang awal karena ujian'
+  }
+]
+  jadwalPulangKhusus: [
+  {
+    nama: 'Ujian Tengah Semester',
+    mulai: '2026-12-7',
+    selesai: '2026-12-19',
+    jamPulang: '11:00',
+    jamPulangPiket: '11:30',
+    aktif: true
+  }
+]
   jamTarget: 7,
   jenisGuru: {},
   denda: {
@@ -446,6 +465,7 @@ function mergeCfg(src, fallback){
     jamPulangPiket: src.jamPulangPiket || base.jamPulangPiket,
     jamPulangAkhirPekan: src.jamPulangAkhirPekan || base.jamPulangAkhirPekan,
     jamPulangAkhirPekanPiket: src.jamPulangAkhirPekanPiket || base.jamPulangAkhirPekanPiket,
+    jadwalKhusus: Array.isArray(src.jadwalKhusus) ? src.jadwalKhusus : []
     jamTarget: src.jamTarget || base.jamTarget,
     jenisGuru: {...(src.jenisGuru || {})},
     denda: {
@@ -697,13 +717,34 @@ const isPiketDay = (guruId, tanggal) => {
   return (CFG.piket.jadwal[dow] || []).includes(guruId);
 };
 // Jam pulang acuan: Jumat & Sabtu lebih awal; petugas piket punya jam sendiri.
-function jamPulangAcuan(guruId, tanggal){
-  const dow = new Date(tanggal + 'T00:00:00').getDay();
-  const pk = guruId ? isPiketDay(guruId, tanggal) : false;
-  if (dow === 5 || dow === 6){
-    return (pk && CFG.jamPulangAkhirPekanPiket) ? CFG.jamPulangAkhirPekanPiket : (CFG.jamPulangAkhirPekan || CFG.jamPulang);
+function jamPulangAcuan(guruId, tanggal) {
+  const khusus = CFG.jadwalPulangKhusus.find(item =>
+    item.aktif &&
+    tanggal >= item.mulai &&
+    tanggal <= item.selesai
+  );
+
+  if (khusus) {
+    const piket = isPiketDay(guruId, tanggal);
+    return piket && khusus.jamPulangPiket
+      ? khusus.jamPulangPiket
+      : khusus.jamPulang;
   }
-  return (pk && CFG.jamPulangPiket) ? CFG.jamPulangPiket : CFG.jamPulang;
+
+  // Logika jam pulang Jumat/Sabtu dan jadwal biasa tetap seperti sekarang
+
+  const dow = new Date(tanggal + 'T00:00:00').getDay();
+  const piket = guruId ? isPiketDay(guruId, tanggal) : false;
+
+  if (dow === 5 || dow === 6) {
+    return piket && CFG.jamPulangAkhirPekanPiket
+      ? CFG.jamPulangAkhirPekanPiket
+      : CFG.jamPulangAkhirPekan;
+  }
+
+  return piket && CFG.jamPulangPiket
+    ? CFG.jamPulangPiket
+    : CFG.jamPulang;
 }
 function jamMasukAcuan(guruId, tanggal){
   if (isPiketDay(guruId, tanggal) && CFG.piket.gunakanJamPiket && CFG.piket.jamMasukPiket) return CFG.piket.jamMasukPiket;
