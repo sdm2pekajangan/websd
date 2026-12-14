@@ -1620,10 +1620,25 @@
       renderPanelBody();
     };
 
+    /* Foto kecil (320x320, JPEG) dari tampilan avatar saat ini, untuk halaman guru */
+    function snapFoto() {
+      renderer.render(scene, camera);
+      const src = renderer.domElement;
+      const s = Math.min(src.width, src.height);
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 320;
+      const x = c.getContext('2d');
+      x.fillStyle = '#e9f5ee';
+      x.fillRect(0, 0, 320, 320);
+      x.drawImage(src, (src.width - s) / 2, (src.height - s) / 2, s, s, 0, 0, 320, 320);
+      return c.toDataURL('image/jpeg', 0.85);
+    }
+
     document.getElementById('btn-save').onclick = async () => {
       const btn = document.getElementById('btn-save');
       const status = document.getElementById('save-status');
       const payload = buildSavePayload();
+      try { payload.foto = snapFoto(); } catch (e) { payload.foto = ''; }
       const person = editor.people.find(x => x.key === editor.selectedPersonKey);
 
       if (person) {
