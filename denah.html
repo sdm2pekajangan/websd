@@ -1445,6 +1445,7 @@
       canteen:     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2.2"><path d="M3 7h18l-1.5 4h-15z"/><path d="M5 11v10h14V11"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
       stairs:      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2.4"><path d="M4 20h4v-4h4v-4h4V8h4"/></svg>',
       court:       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3v18"/></svg>',
+      masjid:      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b5fa5" stroke-width="2.2" stroke-linecap="round"><path d="M4 21V11a8 8 0 0 1 16 0v10"/><path d="M9 21v-5a3 3 0 0 1 6 0v5"/><path d="M12 3v-1"/></svg>',
       fence:       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.2"><path d="M4 20V7l2-2 2 2v13M10 20V7l2-2 2 2v13M16 20V7l2-2 2 2v13M2 12h20M2 17h20"/></svg>',
       gate:        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2.2"><path d="M3 21V6h6v15M15 21V6h6v15M9 11h6M9 16h6"/></svg>',
       plang:       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0369a1" stroke-width="2.2"><rect x="3" y="4" width="18" height="10" rx="1"/><line x1="7" y1="14" x2="7" y2="21"/><line x1="17" y1="14" x2="17" y2="21"/></svg>',
@@ -1580,6 +1581,7 @@
       canteen:     { cat: 'buildings', label: 'Kantin', icon: 'canteen', w: 7.6, d: 5.6, stackable: true },
       stairs:      { cat: 'buildings', label: 'Tangga Lt.2', icon: 'stairs', w: 1.6, d: 5.0, stackable: false },
       court:       { cat: 'buildings', label: 'Lap. Basket', icon: 'court', w: 11, d: 7, stackable: false },
+      masjid:      { cat: 'buildings', label: 'Masjid Al-Mujahidin', icon: 'masjid', w: 10, d: 8, stackable: false },
 
       sd_fence_unit:   { cat: 'props', label: 'Pagar Besi', icon: 'fence', w: 4.0, d: 0.7, stackable: false },
       sd_gate_unit:    { cat: 'props', label: 'Gerbang Besi', icon: 'gate', w: 4.2, d: 0.8, stackable: false },
@@ -2425,6 +2427,23 @@
       return atapGeo;
     })();
 
+    let MASJID_LATTICE_TEX = null;
+    function masjidLatticeTex() {
+      if (MASJID_LATTICE_TEX) return MASJID_LATTICE_TEX;
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const x = c.getContext('2d');
+      x.fillStyle = '#a0602c'; x.fillRect(0, 0, 128, 128);
+      x.fillStyle = '#3b2412';
+      for (let gy = 0; gy < 2; gy++) for (let gx = 0; gx < 2; gx++) {
+        const cx = 32 + gx * 64, cy = 32 + gy * 64;
+        x.fillRect(cx - 4, cy - 14, 8, 28);
+        x.fillRect(cx - 14, cy - 4, 28, 8);
+      }
+      MASJID_LATTICE_TEX = new THREE.CanvasTexture(c);
+      return MASJID_LATTICE_TEX;
+    }
+
     function createBuildingMesh(type, floor = 1, stairStyle = 'blue_steel', extraOpts = {}) {
       const g = new THREE.Group();
       const roofGroup = new THREE.Group();
@@ -3043,6 +3062,77 @@
         g.add(ped, pole, flag);
       }
 
+      else if (type === 'masjid') {
+        const W = 10, D = 8;
+        const creamMat = getSharedMat(0xf5e6b8, 0.85);
+        const trimMat = getSharedMat(0xa86a33, 0.7);
+        const addBox = (w, h, d, x, y, z, mat) => {
+          const m = new THREE.Mesh(getSharedGeo(`msj_${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), mat);
+          m.position.set(x, y, z); g.add(m); return m;
+        };
+
+        addBox(W, 0.5, D, 0, 0.25, 0, getSharedMat(0xe5e7eb, 0.8));
+        addBox(W - 0.2, 1.8, D - 0.2, 0, 1.4, 0, getSharedMat(0x4b5563, 0.9));
+        addBox(W - 0.6, 3.7, D - 0.6, 0, 4.15, 0, creamMat);
+        addBox(W - 0.1, 0.18, D - 0.1, 0, 2.31, 0, trimMat);
+
+        addBox(W + 0.5, 0.35, D + 0.5, 0, 6.0, 0, trimMat);
+        const roofGeo = getSharedGeo('msj_roof', () => {
+          const r = (((W + 0.5) / 2) * Math.SQRT2);
+          const geo = new THREE.ConeGeometry(r, 3, 4, 1);
+          geo.rotateY(Math.PI / 4);
+          return geo;
+        });
+        const roof = new THREE.Mesh(roofGeo, getSharedMat(0x4b3a2c, 0.75));
+        roof.position.y = 7.675;
+        roof.scale.z = (D + 0.5) / (W + 0.5);
+        g.add(roof);
+
+        for (const cx of [-4.4, 4.4]) {
+          for (let i = 0; i < 5; i++) {
+            addBox(0.9, 1.0, 0.9, cx, 0.5 + 0.54 + i * 1.08, D / 2 - 0.05,
+              getSharedMat(i % 2 ? 0x565f6b : 0x4b5563, 0.9));
+          }
+        }
+
+        for (const wx of [-3.0, 3.0]) {
+          addBox(1.2, 2.6, 0.08, wx, 3.8, D / 2 - 0.2, getSharedMat(0x8b4f22, 0.7));
+          const lat = new THREE.Mesh(
+            getSharedGeo('msj_lat', () => new THREE.PlaneGeometry(1.0, 2.4)),
+            new THREE.MeshStandardMaterial({ map: masjidLatticeTex(), roughness: 0.7 })
+          );
+          lat.position.set(wx, 3.8, D / 2 - 0.15);
+          g.add(lat);
+        }
+
+        const archShape = new THREE.Shape();
+        archShape.moveTo(-1.6, 0);
+        archShape.lineTo(-1.6, 2.8);
+        archShape.quadraticCurveTo(-1.6, 3.9, 0, 4.7);
+        archShape.quadraticCurveTo(1.6, 3.9, 1.6, 2.8);
+        archShape.lineTo(1.6, 0);
+        archShape.closePath();
+        const archHole = new THREE.Path();
+        archHole.moveTo(-1.2, 0);
+        archHole.lineTo(-1.2, 2.8);
+        archHole.quadraticCurveTo(-1.2, 3.6, 0, 4.1);
+        archHole.quadraticCurveTo(1.2, 3.6, 1.2, 2.8);
+        archHole.lineTo(1.2, 0);
+        archHole.closePath();
+        archShape.holes.push(archHole);
+        const arch = new THREE.Mesh(
+          getSharedGeo('msj_arch', () => new THREE.ExtrudeGeometry(archShape, { depth: 0.3, bevelEnabled: false })),
+          trimMat
+        );
+        arch.position.set(0, 0.5, D / 2 - 0.3);
+        g.add(arch);
+        const doorMat = getSharedMat(0x7b4a24, 0.7);
+        addBox(1.05, 2.7, 0.12, -0.55, 1.85, D / 2 - 0.1, doorMat);
+        addBox(1.05, 2.7, 0.12, 0.55, 1.85, D / 2 - 0.1, doorMat);
+
+        addBox(4.6, 0.25, 0.9, 0, 0.125, D / 2 + 0.45, getSharedMat(0xf1f5f9, 0.6));
+        addBox(2.4, 0.03, 0.8, 0, 0.265, D / 2 + 0.45, getSharedMat(0x1d4ed8, 0.9));
+      }
       enableShadows(g);
       g.scale.setScalar(SKALA_KELAS * (type === 'sd_front_fence' ? 0.5 : 1));
       return { mesh: g, roofGroup, stairsContainer };
