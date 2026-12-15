@@ -1622,7 +1622,17 @@
 
     /* Foto kecil (320x320, JPEG) dari tampilan avatar saat ini, untuk halaman guru */
     function snapFoto() {
+      // Foto hanya kepala: kamera sementara dibidikkan ke kepala, lalu dikembalikan.
+      const simpanPosKamera = camera.position.clone();
+      const simpanRotKamera = camera.quaternion.clone();
+      const pusatKepala = new THREE.Vector3(0, 1.9, 0);
+      if (currentChar && currentChar.headGroup) currentChar.headGroup.getWorldPosition(pusatKepala);
+      camera.position.set(pusatKepala.x + 0.12, pusatKepala.y + 0.04, pusatKepala.z + 1.25);
+      camera.lookAt(pusatKepala);
+      camera.updateMatrixWorld();
       renderer.render(scene, camera);
+      camera.position.copy(simpanPosKamera);
+      camera.quaternion.copy(simpanRotKamera);
       const src = renderer.domElement;
       const s = Math.min(src.width, src.height);
       const c = document.createElement('canvas');
