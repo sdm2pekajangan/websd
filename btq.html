@@ -704,12 +704,14 @@ td.jd-ok:hover { background:#fbfaf6; }
 .rp-check input { width: 18px; height: 18px; accent-color: var(--islamic-green); }
 .rp-preview-wrap { background: #e3e0d8; border-radius: var(--radius); padding: 16px; overflow-x: auto; }
 
-.rp-page { width: 210mm; min-height: 273mm; margin: 0 auto 20px; background: #fff; color: #111; padding: 12mm 14mm 10mm; border-radius: 4px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; font-family: 'Inter', Arial, sans-serif; }
+.rp-page { --pw: 190mm; --ph: 276mm; width: var(--pw); height: var(--ph); overflow: hidden; margin: 0 auto 20px; background: #fff; color: #111; padding: 6mm 4mm 4mm; border-radius: 4px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; font-family: 'Inter', Arial, sans-serif; }
 .rp-page:last-child { margin-bottom: 0; }
+.rp-page > * { flex-shrink: 0; }
 
 /* Halaman Sampul */
-.rp-cover { text-align: center; justify-content: space-between; padding: 18mm 18mm 12mm; }
+.rp-cover { text-align: center; justify-content: space-between; padding: 14mm 12mm 6mm; }
 .rp-cover-logo { width: 112px; height: 112px; margin: 0 auto 14px; object-fit: contain; display: block; }
+.rp-mini-logo { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 8px; }
 .rp-cover-title { font-size: 14pt; font-weight: 700; line-height: 1.75; letter-spacing: .02em; margin: 10px 0 18px; }
 .rp-cover-lbl { font-size: 11pt; font-weight: 700; margin: 14px 0 8px; }
 .rp-cover-box { border: 1px solid #222; padding: 9px 14px; margin: 0 auto; width: 78%; min-height: 38px; display: flex; align-items: center; justify-content: center; font-size: 12pt; font-weight: 500; }
@@ -734,17 +736,13 @@ td.jd-ok:hover { background:#fbfaf6; }
 
 @media (max-width: 720px) {
   .rp-preview-wrap { padding: 8px; }
-  .rp-page { width: 100%; min-height: auto; padding: 14px; }
-  .rp-cover { padding: 24px 14px; }
-  .rp-cover-box { width: 100%; }
 }
 @media print {
   html, body { background: #fff !important; }
   #gate-screen, #public-ortu-screen, #login-screen, #loading-overlay, #toast-wrap, .topbar, .nav-tabs, .page-header, .rp-controls, dialog { display: none !important; }
   #app, .main, #page-rapor { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .rp-preview-wrap { background: transparent !important; padding: 0 !important; overflow: visible !important; }
-  .rp-page { width: auto !important; min-height: 266mm !important; margin: 0 !important; padding: 6mm 4mm 4mm !important; box-shadow: none !important; border-radius: 0 !important; break-after: page; page-break-after: always; }
-  .rp-page.rp-cover { min-height: 266mm !important; padding: 14mm 12mm 6mm !important; }
+  .rp-page { margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; break-after: page; page-break-after: always; }
   .rp-page:last-child { break-after: auto; page-break-after: auto; }
 }</style>
 </head>
@@ -893,6 +891,7 @@ td.jd-ok:hover { background:#fbfaf6; }
                 <option value="alquran">Al-Qur'an</option>
               </select></div>
             <div class="form-group"><label>Halaman Awal</label><input type="text" id="shal" value="1"></div>
+            <div class="form-group"><label>NISN (opsional)</label><input type="text" id="snisn" inputmode="numeric" placeholder="Misal: 0145004796"></div>
           </div>
           <button class="btn btn-primary" style="max-width:200px" onclick="tambahSiswa()">+ Daftarkan Siswa</button>
         </div>
@@ -1031,7 +1030,7 @@ td.jd-ok:hover { background:#fbfaf6; }
           </div>
 
           <div id="rp-praktik-box" class="rp-praktik-grid" style="display:none">
-            <div class="form-group"><label for="rp-nisn">NISN Santri (opsional)</label><input type="text" id="rp-nisn" placeholder="Misal: 0145004796" oninput="simpanDataSantriRapor()"></div>
+            <div class="form-group"><label for="rp-nisn">NISN Santri (opsional)</label><input type="text" id="rp-nisn" placeholder="Misal: 0145004796" oninput="simpanDataSantriRapor()" onchange="kirimNisnSatu()"></div>
             <div class="form-group"><label for="rp-n-solat">1. Tuntunan Solat</label>
               <select id="rp-n-solat" onchange="simpanDataSantriRapor()"><option value="">Ikut Bawaan</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C">C</option></select></div>
             <div class="form-group"><label for="rp-n-dhuha">3. Tuntunan Sholat Dhuha</label>
@@ -1047,6 +1046,7 @@ td.jd-ok:hover { background:#fbfaf6; }
               <label class="rp-check"><input type="checkbox" id="rp-sampul" checked onchange="simpanPrefRapor(); renderRapor()"> Sertakan Halaman Sampul</label>
               <input type="file" id="rp-logo-inp" accept="image/*" style="display:none" onchange="unggahLogoRapor(this)">
               <button type="button" class="btn btn-outline btn-xs" onclick="document.getElementById('rp-logo-inp').click()">🖼️ Ganti Logo Sekolah</button>
+              <button type="button" class="btn btn-outline btn-xs" onclick="bukaNisnMassal()">🔢 Isi NISN Satu Kelas</button>
               <button type="button" class="btn btn-outline btn-xs" id="rp-logo-reset" style="display:none" onclick="hapusLogoRapor()">Reset Logo</button>
             </div>
             <button type="button" class="btn btn-primary" style="width:auto; min-width:220px" onclick="cetakRapor()">🖨️ Cetak / Simpan PDF</button>
@@ -1576,10 +1576,10 @@ async function tambahSiswa() {
   const nama=document.getElementById('sn').value.trim(); const kelas=document.getElementById('sk').value;
   const jilid=document.getElementById('sj').value; const hal=document.getElementById('shal').value||'1';
   if(!nama) return;
-  const rawData = { id:'s'+Date.now(), nama, kelas, jilidSaatIni:jilid, halTerakhir:hal, suratTerakhir:'Belum Hafal', ayatTerakhir:'0' };
+  const rawData = { id:'s'+Date.now(), nama, kelas, jilidSaatIni:jilid, halTerakhir:hal, suratTerakhir:'Belum Hafal', ayatTerakhir:'0', nisn:(document.getElementById('snisn').value||'').trim() };
   document.getElementById('loading-overlay').style.display = 'flex';
   const hasil = await kirimKeCloud('Siswa', rawData);
-  if (hasil.ok) { toast("Siswa berhasil terdaftar!"); document.getElementById('sn').value=''; }
+  if (hasil.ok) { toast("Siswa berhasil terdaftar!"); document.getElementById('sn').value=''; document.getElementById('snisn').value=''; }
   else tanganiGagalKirim(hasil.error);
   await muatDataDariCloud();
   if (currentUser) renderSiswaTbl();
@@ -2856,13 +2856,42 @@ function simpanPrefRapor() {
   try { localStorage.setItem('btq_rp_pref', JSON.stringify(p)); } catch (e) {}
 }
 
+function nisnMap() { try { return JSON.parse(localStorage.getItem('btq_rp_nisn') || '{}') || {}; } catch (e) { return {}; } }
+function nisnTersimpan(sid) { return nisnMap()[String(sid).trim()] || ''; }
+function simpanNisn(sid, v) { const m = nisnMap(); v = String(v || '').trim(); if (v) m[String(sid).trim()] = v; else delete m[String(sid).trim()]; try { localStorage.setItem('btq_rp_nisn', JSON.stringify(m)); } catch (e) {} }
+function bukaNisnMassal() {
+  const kelas = document.getElementById('rp-kelas').value;
+  const list = db.siswa.filter(x => String(x.kelas).trim() === String(kelas).trim()).sort((a, b) => a.nama.localeCompare(b.nama));
+  const dlg = document.getElementById('rp-nisn-dlg');
+  dlg.innerHTML = `<h3>NISN ${escapeHtml(kelas)}</h3><p style="font-size:13px;color:var(--text-muted);margin:4px 0 10px">Isi sekali, tersimpan di sheet Siswa dan dipakai untuk semua semester dan semua perangkat.</p><div style="max-height:55vh;overflow:auto">` +
+    list.map(x => `<label style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="flex:1;font-size:13px">${escapeHtml(x.nama)}<small style="display:block;color:var(--text-muted)">NIS ${escapeHtml(String(x.id))}</small></span><input class="nisn-in" data-sid="${escapeHtml(String(x.id))}" inputmode="numeric" style="width:140px" value="${escapeHtml(x.nisn || nisnTersimpan(x.id))}" placeholder="NISN"></label>`).join('') +
+    `</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" onclick="simpanNisnMassal()">Simpan NISN</button><button class="btn btn-outline" onclick="document.getElementById('rp-nisn-dlg').close()">Batal</button></div>`;
+  dlg.showModal();
+}
+// Kirim NISN ke sheet Siswa (kolom "nisn"), lalu perbarui salinan lokal
+async function kirimNisn(pasangan) {
+  pasangan.forEach(x => { simpanNisn(x.id, x.nisn); const sw = db.siswa.find(z => String(z.id).trim() === String(x.id).trim()); if (sw) sw.nisn = x.nisn; });
+  const h = await kirimKeCloud('NISN', pasangan);
+  if (h.ok) toast('NISN tersimpan di sheet', 'ok');
+  else { toast('NISN tersimpan di perangkat ini, tapi belum masuk sheet' + (window._detailGagal ? ': ' + window._detailGagal : '. Pasang Keamanan.gs terbaru.'), 'err'); }
+  renderRapor();
+}
+async function simpanNisnMassal() {
+  const p = [...document.querySelectorAll('#rp-nisn-dlg .nisn-in')].map(i => ({ id: i.dataset.sid, nisn: i.value.trim().replace(/\s+/g, '') }));
+  document.getElementById('rp-nisn-dlg').close();
+  await kirimNisn(p);
+}
+function kirimNisnSatu() {
+  const sid = document.getElementById('rp-siswa').value; if (!sid) return;
+  kirimNisn([{ id: sid, nisn: document.getElementById('rp-nisn').value.trim().replace(/\s+/g, '') }]);
+}
 function raporExtraMap() { try { return JSON.parse(localStorage.getItem('btq_rp_extra') || '{}') || {}; } catch (e) { return {}; } }
 function raporExtraKey(sid) { return sid + '|' + document.getElementById('rp-sem').value + '|' + document.getElementById('rp-ta').value.trim(); }
 function simpanDataSantriRapor() {
   const sid = document.getElementById('rp-siswa').value; if (!sid) return;
   const m = raporExtraMap();
   m[raporExtraKey(sid)] = {
-    nisn: document.getElementById('rp-nisn').value.trim(),
+    nisn: (simpanNisn(sid, document.getElementById('rp-nisn').value), document.getElementById('rp-nisn').value.trim()),
     solat: document.getElementById('rp-n-solat').value,
     dhuha: document.getElementById('rp-n-dhuha').value,
     iqra: document.getElementById('rp-n-iqra').value,
@@ -2890,14 +2919,34 @@ function perbaruiTombolLogo() {
   let ada = false; try { ada = !!localStorage.getItem('btq_rp_logo'); } catch (e) {}
   const btn = document.getElementById('rp-logo-reset'); if (btn) btn.style.display = ada ? '' : 'none';
 }
+const LOGO_SEKOLAH = 'logo.webp';   // berkas logo di folder yang sama dengan index.html (repo GitHub)
 function logoRaporSrc() {
-  try { return localStorage.getItem('btq_rp_logo') || 'logo.webp'; } catch (e) { return 'logo.webp'; }
+  try { return localStorage.getItem('btq_rp_logo') || LOGO_SEKOLAH; } catch (e) { return LOGO_SEKOLAH; }
 }
+const LOGO_ONERR = "this.onerror=null;this.src=LOGO_DEFAULT_SVG";
+
 function aturKertasRapor() {
   const k = document.getElementById('rp-kertas').value;
-  document.getElementById('raporPageCss').textContent = k === 'F4' ? '@page{size:215mm 330mm;margin:10mm}' : '@page{size:A4;margin:10mm}';
+  document.getElementById('raporPageCss').textContent = (k === 'F4' ? '@page{size:215mm 330mm;margin:10mm}' : '@page{size:A4;margin:10mm}')
+    + (k === 'F4' ? '#rapor-print-area .rp-page{--pw:195mm;--ph:309mm}' : '#rapor-print-area .rp-page{--pw:190mm;--ph:276mm}');
   simpanPrefRapor();
+  if (typeof fitRapor === 'function') fitRapor();
 }
+// Skala otomatis: isi yang lebih tinggi dari kertas dikecilkan sampai muat satu halaman (tidak terpotong / tidak lompat halaman)
+function fitRapor() {
+  const pages = [...document.querySelectorAll('#rapor-print-area .rp-page')];
+  pages.forEach(pg => { pg.style.zoom = ''; pg.style.width = ''; pg.style.height = ''; });
+  pages.forEach(pg => {
+    const kita = pg.scrollHeight, ada = pg.clientHeight;
+    if (kita > ada + 1) {
+      const z = Math.max(0.55, (ada / kita) * 0.985);
+      pg.style.zoom = z.toFixed(3);
+      pg.style.width = `calc(var(--pw) / ${z.toFixed(3)})`;
+      pg.style.height = `calc(var(--ph) / ${z.toFixed(3)})`;
+    }
+  });
+}
+window.addEventListener('beforeprint', () => { if (document.getElementById('rapor-print-area')) fitRapor(); });
 
 function initRapor() {
   const p = prefRapor();
@@ -2964,7 +3013,7 @@ function raporSatuSantriHTML(s, opt) {
   const semRom = opt.sem === 1 ? 'I' : 'II', semLabel = opt.sem === 1 ? '1(Satu)' : '2(Dua)';
   const [tglA, tglB] = opt.rentang;
   const ex = raporExtraMap()[sid + '|' + opt.sem + '|' + opt.ta] || {};
-  const nisn = s.nisn || ex.nisn || '';
+  const nisn = s.nisn || nisnTersimpan(sid) || ex.nisn || '';
   const nisTeks = nisn ? `${sid} / ${nisn}` : sid;
 
   // 1, 3, 6: Praktik (Solat, Dhuha, Asma'ul Husna)
@@ -3002,7 +3051,7 @@ function raporSatuSantriHTML(s, opt) {
   const coverHTML = opt.sampul ? `
   <article class="rp-page rp-cover">
     <div>
-      <img class="rp-cover-logo" src="${opt.logo}" alt="Logo SD Muhammadiyah 2 Pekajangan" onerror="this.onerror=null;this.src=LOGO_DEFAULT_SVG">
+      <img class="rp-cover-logo" src="${opt.logo}" alt="Logo SD Muhammadiyah 2 Pekajangan" onerror="${LOGO_ONERR}">
       <div class="rp-cover-title">HASIL BELAJAR<br>KEAGAMAAN PESERTA DIDIK<br>SEMESTER ${semRom}</div>
     </div>
     <div>
@@ -3019,6 +3068,7 @@ function raporSatuSantriHTML(s, opt) {
 
   const reportHTML = `
   <article class="rp-page">
+    ${opt.sampul ? '' : `<img class="rp-mini-logo" src="${opt.logo}" alt="Logo SD Muhammadiyah 2 Pekajangan" onerror="${LOGO_ONERR}" onload="fitRapor()">`}
     <table class="rp-idt">
       <tr>
         <td style="width:128px">Nama Peserta Didik</td><td style="width:45%">: ${escapeHtml(String(s.nama || '').toUpperCase())}</td>
@@ -3114,7 +3164,7 @@ function renderRapor() {
     pBox.style.display = 'grid';
     const ex = raporExtraMap()[raporExtraKey(sid)] || {};
     const sis = db.siswa.find(x => String(x.id).trim() === String(sid).trim());
-    if (document.activeElement !== document.getElementById('rp-nisn')) document.getElementById('rp-nisn').value = ex.nisn || (sis && sis.nisn) || '';
+    if (document.activeElement !== document.getElementById('rp-nisn')) document.getElementById('rp-nisn').value = nisnTersimpan(sid) || ex.nisn || (sis && sis.nisn) || '';
     document.getElementById('rp-n-solat').value = ex.solat || '';
     document.getElementById('rp-n-dhuha').value = ex.dhuha || '';
     document.getElementById('rp-n-iqra').value = ex.iqra || '';
@@ -3133,16 +3183,17 @@ function renderRapor() {
     return;
   }
   area.innerHTML = list.map(s => raporSatuSantriHTML(s, opt)).join('');
+  fitRapor();
 }
 
 async function cetakRapor() {
   aturKertasRapor();
+  const gambar = [...document.querySelectorAll('#rapor-print-area img')];
+  await Promise.all(gambar.map(g => g.complete ? 0 : new Promise(r => { g.addEventListener('load', r, { once: true }); g.addEventListener('error', r, { once: true }); setTimeout(r, 3000); })));
   const kelas = document.getElementById('rp-kelas').value;
   const sem = document.getElementById('rp-sem').value;
   const judulLama = document.title;
   document.title = `Rapor Keagamaan ${kelas} Semester ${sem}`;
-  const imgs = [...document.querySelectorAll('#rapor-print-area img')];
-  await Promise.all(imgs.map(i => i.complete ? Promise.resolve() : new Promise(r => { i.onload = i.onerror = r; })));
   window.print();
   setTimeout(() => { document.title = judulLama; }, 600);
 }
@@ -3151,7 +3202,7 @@ window.onload = () => {
   muatDataDariCloud().then(pulihSesi);
 };
 </script>
+<dialog id="rp-nisn-dlg" class="jd-dlg" aria-label="Isi NISN"></dialog>
 <dialog id="kartu-dlg" class="kartu-dlg" aria-label="Kartu hafalan"></dialog>
-<script src="assets/nav.js" defer></script>
 </body>
 </html>
