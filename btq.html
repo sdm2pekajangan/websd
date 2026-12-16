@@ -732,8 +732,9 @@ td.jd-ok:hover { background:#fbfaf6; }
 .rp-tbl tr.sub-mid td.it { border-top: 0; border-bottom: 0; padding-top: 2px; padding-bottom: 2px; }
 .rp-tbl tr.sub-last td.it { border-top: 0; padding-top: 2px; }
 .rp-ket { font-size: 9pt; font-weight: 500; letter-spacing: .01em; }
-.rp-ttd-wrap { display: flex; justify-content: flex-end; margin-top: 18px; padding-right: 12%; break-inside: avoid; }
+.rp-ttd-wrap { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 18px; padding: 0 6%; break-inside: avoid; }
 .rp-ttd { text-align: left; font-size: 10pt; min-width: 170px; }
+.rp-ttd.kiri { text-align: left; }
 .rp-ttd .gap { height: 52px; }
 .rp-foot { margin-top: auto; padding-top: 8px; border-top: 1px solid #222; text-align: right; font-size: 9pt; font-weight: 700; letter-spacing: .02em; }
 
@@ -1031,6 +1032,7 @@ td.jd-ok:hover { background:#fbfaf6; }
               </div></div>
             <div class="form-group"><label for="rp-jab-ttd">Jabatan Penanda Tangan</label><input type="text" id="rp-jab-ttd" placeholder="Contoh: Ustadzah kelas V" oninput="simpanPrefRapor(); renderRapor()"></div>
             <div class="form-group"><label for="rp-pembimbing">Nama Ustadz / Ustadzah</label><input type="text" id="rp-pembimbing" oninput="simpanPrefRapor(); renderRapor()"></div>
+            <div class="form-group"><label for="rp-kepsek">Nama Kepala Sekolah</label><input type="text" id="rp-kepsek" value="Muhammad Fatchurrahman, ST" oninput="simpanPrefRapor(); renderRapor()"></div>
             <div class="form-group"><label for="rp-def-praktik">Bawaan Nilai Praktik (Solat, Dhuha, Asma'ul Husna)</label>
               <select id="rp-def-praktik" onchange="simpanPrefRapor(); renderRapor()">
                 <option value="A">A (TUNTAS)</option>
@@ -2861,6 +2863,7 @@ function simpanPrefRapor() {
   p.ta = document.getElementById('rp-ta').value;
   p['jab_' + k] = document.getElementById('rp-jab-ttd').value;
   p.pembimbing = document.getElementById('rp-pembimbing').value;
+  p.kepsek = document.getElementById('rp-kepsek').value;
   p.defPraktik = document.getElementById('rp-def-praktik').value;
   p.sampul = document.getElementById('rp-sampul').checked;
   p.kertas = document.getElementById('rp-kertas').value;
@@ -2977,6 +2980,7 @@ function initRapor() {
     const defK = (t.btq[0] || t.wali) ? ('Kelas ' + (t.btq[0] || t.wali)) : (localStorage.getItem('btq_kelas') || 'Kelas 1');
     const rpK = document.getElementById('rp-kelas');
     if ([...rpK.options].some(o => o.value === defK)) rpK.value = defK;
+    document.getElementById('rp-kepsek').value = p.kepsek || 'Muhammad Fatchurrahman, ST';
     document.getElementById('rp-pembimbing').value = p.pembimbing || (currentUser && currentUser.nama) || '';
     if (p.defPraktik) document.getElementById('rp-def-praktik').value = p.defPraktik;
     if (typeof p.sampul === 'boolean') document.getElementById('rp-sampul').checked = p.sampul;
@@ -3150,6 +3154,11 @@ function raporSatuSantriHTML(s, opt) {
     </table>
 
     <div class="rp-ttd-wrap">
+      <div class="rp-ttd kiri">
+        <div>Mengetahui,<br>Kepala Sekolah</div>
+        <div class="gap"></div>
+        <div><b>${escapeHtml(opt.kepsek || '—')}</b></div>
+      </div>
       <div class="rp-ttd">
         <div>${escapeHtml(opt.jabTtd || ('Ustadz/Ustadzah kelas ' + rom))}</div>
         <div class="gap"></div>
@@ -3174,6 +3183,7 @@ function renderRapor() {
     rentang: rentangSemester(sem, ta),
     jabTtd: document.getElementById('rp-jab-ttd').value.trim(),
     pembimbing: document.getElementById('rp-pembimbing').value.trim(),
+    kepsek: document.getElementById('rp-kepsek').value.trim(),
     defPraktik: document.getElementById('rp-def-praktik').value,
     sampul: document.getElementById('rp-sampul').checked,
     logo: logoRaporSrc()
