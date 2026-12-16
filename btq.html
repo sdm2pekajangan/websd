@@ -704,12 +704,12 @@ td.jd-ok:hover { background:#fbfaf6; }
 .rp-check input { width: 18px; height: 18px; accent-color: var(--islamic-green); }
 .rp-preview-wrap { background: #e3e0d8; border-radius: var(--radius); padding: 16px; overflow-x: auto; }
 
-.rp-page { --pw: 190mm; --ph: 276mm; width: var(--pw); height: var(--ph); overflow: hidden; margin: 0 auto 20px; background: #fff; color: #111; padding: 6mm 4mm 4mm; border-radius: 4px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; font-family: 'Inter', Arial, sans-serif; }
+.rp-page { --pw: 190mm; --ph: 276mm; width: var(--pw); height: var(--ph); overflow: hidden; margin: 0 auto 20px; background: #fff; color: #111; padding: 0; border-radius: 4px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; font-family: 'Inter', Arial, sans-serif; }
 .rp-page:last-child { margin-bottom: 0; }
 .rp-page > * { flex-shrink: 0; }
 
 /* Halaman Sampul */
-.rp-cover { text-align: center; justify-content: space-between; padding: 14mm 12mm 6mm; }
+.rp-cover { text-align: center; justify-content: space-between; padding: 4mm 0 0; }
 .rp-cover-logo { width: 112px; height: 112px; margin: 0 auto 14px; object-fit: contain; display: block; }
 .rp-mini-logo { width: 64px; height: 64px; object-fit: contain; display: block; margin: 0 auto 8px; }
 .rp-cover-title { font-size: 14pt; font-weight: 700; line-height: 1.75; letter-spacing: .02em; margin: 10px 0 18px; }
@@ -1019,6 +1019,13 @@ td.jd-ok:hover { background:#fbfaf6; }
                 <option value="A4">A4 (210 × 297 mm)</option>
                 <option value="F4">F4 (215 × 330 mm)</option>
               </select></div>
+            <div class="form-group"><label>Margin (cm): Atas · Kiri · Kanan · Bawah</label>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+                <input type="number" id="rp-mt" step="0.1" min="0.5" max="6" value="3" aria-label="Margin atas (cm)" onchange="aturKertasRapor()">
+                <input type="number" id="rp-ml" step="0.1" min="0.5" max="6" value="2.5" aria-label="Margin kiri (cm)" onchange="aturKertasRapor()">
+                <input type="number" id="rp-mr" step="0.1" min="0.5" max="6" value="2.5" aria-label="Margin kanan (cm)" onchange="aturKertasRapor()">
+                <input type="number" id="rp-mb" step="0.1" min="0.5" max="6" value="2.5" aria-label="Margin bawah (cm)" onchange="aturKertasRapor()">
+              </div></div>
             <div class="form-group"><label for="rp-jab-ttd">Jabatan Penanda Tangan</label><input type="text" id="rp-jab-ttd" placeholder="Contoh: Ustadzah kelas V" oninput="simpanPrefRapor(); renderRapor()"></div>
             <div class="form-group"><label for="rp-pembimbing">Nama Ustadz / Ustadzah</label><input type="text" id="rp-pembimbing" oninput="simpanPrefRapor(); renderRapor()"></div>
             <div class="form-group"><label for="rp-def-praktik">Bawaan Nilai Praktik (Solat, Dhuha, Asma'ul Husna)</label>
@@ -2853,6 +2860,7 @@ function simpanPrefRapor() {
   p.defPraktik = document.getElementById('rp-def-praktik').value;
   p.sampul = document.getElementById('rp-sampul').checked;
   p.kertas = document.getElementById('rp-kertas').value;
+  p.margin = ['mt', 'ml', 'mr', 'mb'].map(i => document.getElementById('rp-' + i).value);
   try { localStorage.setItem('btq_rp_pref', JSON.stringify(p)); } catch (e) {}
 }
 
@@ -2927,8 +2935,11 @@ const LOGO_ONERR = "this.onerror=null;this.src=LOGO_DEFAULT_SVG";
 
 function aturKertasRapor() {
   const k = document.getElementById('rp-kertas').value;
-  document.getElementById('raporPageCss').textContent = (k === 'F4' ? '@page{size:215mm 330mm;margin:10mm}' : '@page{size:A4;margin:10mm}')
-    + (k === 'F4' ? '#rapor-print-area .rp-page{--pw:195mm;--ph:309mm}' : '#rapor-print-area .rp-page{--pw:190mm;--ph:276mm}');
+  const [W, H] = k === 'F4' ? [215, 330] : [210, 297];
+  const m = ['mt', 'ml', 'mr', 'mb'].map(i => { const v = parseFloat(String(document.getElementById('rp-' + i).value).replace(',', '.')); return (isNaN(v) ? 2.5 : Math.min(6, Math.max(0.5, v))) * 10; });   // mm
+  const [mt, ml, mr, mb] = m;
+  const pw = W - ml - mr, ph = H - mt - mb - 1;      // 1 mm cadangan agar tidak melompat halaman
+  document.getElementById('raporPageCss').textContent = `@page{size:${W}mm ${H}mm;margin:${mt}mm ${mr}mm ${mb}mm ${ml}mm}#rapor-print-area .rp-page{--pw:${pw}mm;--ph:${ph}mm}`;
   simpanPrefRapor();
   if (typeof fitRapor === 'function') fitRapor();
 }
@@ -2962,6 +2973,7 @@ function initRapor() {
     if (p.defPraktik) document.getElementById('rp-def-praktik').value = p.defPraktik;
     if (typeof p.sampul === 'boolean') document.getElementById('rp-sampul').checked = p.sampul;
     if (p.kertas) document.getElementById('rp-kertas').value = p.kertas;
+    if (Array.isArray(p.margin)) ['mt', 'ml', 'mr', 'mb'].forEach((i, n) => { if (p.margin[n] !== '' && p.margin[n] != null) document.getElementById('rp-' + i).value = p.margin[n]; });
     aturKertasRapor();
     perbaruiTombolLogo();
     raporInited = true;
