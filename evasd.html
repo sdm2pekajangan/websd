@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Evaluasi Wali Murid</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --primary:#1F4E79; --bg:#f4f6f9; --card:#fff; --text:#1d1d1f; --muted:#5b6470; --border:#dfe5ec;
+          --good:#2e7d32; --warn:#e08a00; --bad:#c62828; --chip:#e8f0f8; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --primary:#8ab4e0; --bg:#14171c; --card:#1e232b; --text:#e8ecf1; --muted:#a3adba; --border:#39414d;
+          --good:#81c784; --warn:#ffb74d; --bad:#ef9a9a; --chip:#2a3442; }
+  }
+  :root[data-theme="dark"] { --primary:#8ab4e0; --bg:#14171c; --card:#1e232b; --text:#e8ecf1; --muted:#a3adba; --border:#39414d;
+          --good:#81c784; --warn:#ffb74d; --bad:#ef9a9a; --chip:#2a3442; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: Arial, Helvetica, sans-serif; font-size:15px; line-height:1.5; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:10px; margin-bottom:14px; }
+  h1 { margin:0; font-size:22px; color:var(--primary); }
+  .sub { color:var(--muted); font-size:13px; }
+  .live { font-size:13px; color:var(--muted); text-align:right; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--good); margin-right:6px; animation: pulse 1.6s infinite; }
+  .dot.off { background: var(--warn); animation:none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .grid { display:grid; gap:14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .kpi .v { font-size:28px; font-weight:bold; color:var(--primary); }
+  .kpi .l { color:var(--muted); font-size:13px; }
+  .kpi.bad .v { color:var(--bad); } .kpi.warn .v { color:var(--warn); } .kpi.good .v { color:var(--good); }
+  .two { grid-template-columns: repeat(auto-fit, minmax(340px,1fr)); margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 10px; color:var(--primary); }
+  .chart-box { position:relative; height: 300px; }
+  .alerts { margin-bottom:14px; }
+  .alert { padding:10px 12px; border-left:4px solid var(--warn); background:var(--chip); border-radius:8px; margin-bottom:8px; }
+  .alert.bad { border-color:var(--bad); }
+  .alert.good { border-color:var(--good); }
+  .insight { margin:0 0 6px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .tab { border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:20px; padding:6px 12px; cursor:pointer; font:inherit; font-size:13px; }
+  .tab.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  input[type=search] { width:100%; font:inherit; padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); margin-bottom:10px; }
+  .comment { border-top:1px solid var(--border); padding:10px 0; }
+  .comment:first-child { border-top:none; }
+  .meta { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .tag { font-size:12px; background:var(--chip); color:var(--primary); padding:2px 8px; border-radius:10px; }
+  .sens { font-size:12px; color:var(--bad); }
+  .empty { color:var(--muted); font-style:italic; }
+  .scroll { max-height: 440px; overflow:auto; }
+  footer { color:var(--muted); font-size:12px; margin-top:16px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Dashboard Evaluasi Wali Murid</h1>
+      <div class="sub">SD Muhammadiyah 2 Pekajangan · Tahun Pelajaran 2026/2027 · data tanpa nama anak dan wali</div>
+    </div>
+    <div class="live">
+      <div><span class="dot" id="dot"></span><span id="status">Memuat data…</span></div>
+      <div>Diperbarui: <span id="updated">-</span> · berikutnya dalam <span id="countdown">60</span> dtk</div>
+    </div>
+  </header>
+
+  <section class="grid kpis" id="kpis"></section>
+
+  <section class="card alerts" id="alertsBox">
+    <h2>Perhatian & Ringkasan Otomatis</h2>
+    <div id="alerts"></div>
+    <p class="sub" id="sampleNote" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="grid two">
+    <div class="card"><h2>Jawaban "Ya" per pertanyaan (%)</h2><div class="chart-box"><canvas id="cYN"></canvas></div></div>
+    <div class="card"><h2>Responden per kelas</h2><div class="chart-box"><canvas id="cKelas"></canvas></div></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card"><h2>Tema saran dan kritik</h2><div class="chart-box"><canvas id="cTema"></canvas></div></div>
+    <div class="card">
+      <h2>Tanggapan dan saran</h2>
+      <input type="search" id="q" placeholder="Cari kata, misal: menu, hafalan, kantin…">
+      <div class="tabs" id="tabs"></div>
+      <div class="scroll" id="comments"></div>
+    </div>
+  </section>
+
+  <footer>Angka masih awal dan bisa berubah banyak seiring bertambahnya responden. Gunakan sebagai bahan diskusi, bukan kesimpulan akhir.</footer>
+</div>
+
+<script>
+// ===== KONFIGURASI =====
+// Alamat Web App Apps Script (sama dengan formulir) dan kata sandi baca (sama dengan READ_KEY di Code.gs)
+const DATA_URL = "https://script.google.com/macros/s/AKfycbw0tFR0doDPygjYEPCgnAVsJLzA78NFENAG-L2h6zKl0rBPOp4jTlMbgDtpo_7PFr78/exec";
+const DATA_KEY = "sdmutu";
+const REFRESH_SEC = 60;
+
+// Data cadangan (snapshot) dipakai bila sheet tidak bisa dibaca
+const SNAPSHOT = [
+ {
+  "no": 1,
+  "waktu": "19/12/2026, 08.23.29",
+  "kelas": "Kelas 1",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "",
+  "shalat_rumah": "Ya",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "",
+  "kritik_kantin": "",
+  "kritik_shalat": "",
+  "kritik_outing": ""
+ },
+ {
+  "no": 2,
+  "waktu": "19/12/2026, 08.33.04",
+  "kelas": "Kelas 1",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "Menu nya yg d senengi anak biar g kebuang",
+  "shalat_rumah": "Ya",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Sudah bagus Alhamdulillah",
+  "antusias": "Ya",
+  "cerita_bully": "Tidak",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "Lebih banyak memperhatikan anak didik ketika d luar jam pelajaran misal waktu istirahat",
+  "kritik_kantin": "Sudah baguss",
+  "kritik_shalat": "Sudah bagus",
+  "kritik_outing": "Sudah bagus"
+ },
+ {
+  "no": 3,
+  "waktu": "19/12/2026 08.42.41",
+  "kelas": "Kelas 2",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "Sebaiknya disajikan secara prasmanan dan makanan dalam keadaan hangat.",
+  "shalat_rumah": "Tidak",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "Sangat membantu",
+  "kritik_btq": "Lebih diperbanyak menghafal surah",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "Saling mengejek (dengan nama orangtua) satu sama lain.",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "Semenjak kepala sekolah yang sekarang cukup baik tanggapannya.",
+  "kritik_aman": "Jika ada anak yang sudah main fisik, segera ditindaklanjuti dengan mendatangkan orangtua pelaku maupun korban untuk bermusyawarah bersama.",
+  "kritik_kantin": "Program jajan disekolah jangan terlalu banyak makanan yang mengandung micin",
+  "kritik_shalat": "Sudah cukup baik.",
+  "kritik_outing": "Diadakan setahun sekali"
+ },
+ {
+  "no": 4,
+  "waktu": "19/12/2026, 08.47.29",
+  "kelas": "Kelas 2",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "Kasih porsi anak yg bisa di makan\nKebetulan anak saya tidak bisa makan nasi, sayur daging,,,\nBisa di ganti dengan telur rebus,atau buah2an",
+  "shalat_rumah": "Tidak",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Jam BTQ nya di tambah waktunya",
+  "antusias": "Ya",
+  "cerita_bully": "Tidak",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "Aman",
+  "kritik_kantin": "Lanjutkan",
+  "kritik_shalat": "Program yg sangat bagus, lanjutkan",
+  "kritik_outing": "Selama anak merasa senang dan nyaman moving class di lanjutkan"
+ },
+ {
+  "no": 5,
+  "waktu": "19/12/2026, 09.14.54",
+  "kelas": "Kelas 1",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "",
+  "shalat_rumah": "Tidak",
+  "belajar_rumah": "Tidak",
+  "mengaji_rumah": "Tidak",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "Hooh",
+  "kritik_btq": "",
+  "antusias": "Ya",
+  "cerita_bully": "Tidak",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "",
+  "kritik_kantin": "Iya lebih bagus ada kantin di sekolah",
+  "kritik_shalat": "Saya sangat menyetujui pembiasaan sholat di sekolah",
+  "kritik_outing": "Setuju"
+ },
+ {
+  "no": 6,
+  "waktu": "19/12/2026, 09.23.21",
+  "kelas": "Kelas 1",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "",
+  "shalat_rumah": "Ya",
+  "belajar_rumah": "Tidak",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Untuk hafalannya bisa ditambahi....",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "Anak untuk lebih diawasi",
+  "kritik_kantin": "Jajan untuk tidak kebanyakan ciki",
+  "kritik_shalat": "",
+  "kritik_outing": "Setuju"
+ },
+ {
+  "no": 7,
+  "waktu": "19/12/2026 09.33.10",
+  "kelas": "Kelas 6",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "Jangan ada ikan dori  kalo bisa udang",
+  "shalat_rumah": "Ya",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Di pertahankan karena ada yang bilang kurang",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "Kurang tapi sudah baik",
+  "kritik_aman": "Lebih peduli dari siswa",
+  "kritik_kantin": "Setuju tapi diutamakan ada siswa barunya",
+  "kritik_shalat": "Setiap hari sholat Dhuha",
+  "kritik_outing": "Teruskan/ lanjutkan"
+ },
+ {
+  "no": 8,
+  "waktu": "19/12/2026, 09.36.53",
+  "kelas": "Kelas 4",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "",
+  "shalat_rumah": "Tidak",
+  "belajar_rumah": "Tidak",
+  "mengaji_rumah": "Tidak",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "sangat membantu sekali,",
+  "kritik_btq": "",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "",
+  "kritik_kantin": "",
+  "kritik_shalat": "",
+  "kritik_outing": ""
+ },
+ {
+  "no": 9,
+  "waktu": "19/12/2026, 09.45.03",
+  "kelas": "Kelas 2",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "Sangat membantu meringankan",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "Setuju untuk dilanjutkan",
+  "kritik_mbg": "Menu lebih maksimal lagi",
+  "shalat_rumah": "Tidak",
+  "belajar_rumah": "Tidak",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Lebih di maksimalkan agar anak terbiaaa",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "Permah",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "Y sudah merespon",
+  "kritik_aman": "Pendekatan ke anak anak lebih dimaksimalkan",
+  "kritik_kantin": "",
+  "kritik_shalat": "",
+  "kritik_outing": ""
+ },
+ {
+  "no": 10,
+  "waktu": "19/12/2026, 09.46.07",
+  "kelas": "Kelas 3",
+  "mbg_meringankan": "Ya",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Ya",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "",
+  "shalat_rumah": "Ya",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "Sangat membantu",
+  "kritik_btq": "",
+  "antusias": "Ya",
+  "cerita_bully": "Tidak",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "",
+  "kritik_kantin": "Setuju kalo ada kantin nya",
+  "kritik_shalat": "Bagus, tp diperhatikan lagi waktu anak shalat biar tidak guyonan.",
+  "kritik_outing": "Sudah bagus"
+ },
+ {
+  "no": 11,
+  "waktu": "19/12/2026, 10.00.49",
+  "kelas": "Kelas 3",
+  "mbg_meringankan": "Tidak",
+  "mbg_meringankan_ket": "Sama saja bu soale anak tidak mau makan mbg",
+  "mbg_lanjut": "Tidak",
+  "mbg_lanjut_ket": "Lebih baik yg dulu bu makan dari sekolahan",
+  "kritik_mbg": "Banyak lauk yang tidak di sukai anak2",
+  "shalat_rumah": "Ya",
+  "belajar_rumah": "Tidak",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Penulisan huruf arab perlu di tingkatkan",
+  "antusias": "Ya",
+  "cerita_bully": "Tidak",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Ya",
+  "tanggapan_guru_ket": "",
+  "kritik_aman": "",
+  "kritik_kantin": "Lebih baik banyakin jajan2 pasar atau buah bu",
+  "kritik_shalat": "Baikk",
+  "kritik_outing": "Sangat membantu siswa mengenal dunia luar"
+ },
+ {
+  "no": 12,
+  "waktu": "19/12/2026, 10.00.51",
+  "kelas": "Kelas 2",
+  "mbg_meringankan": "Tidak",
+  "mbg_meringankan_ket": "",
+  "mbg_lanjut": "Tidak",
+  "mbg_lanjut_ket": "",
+  "kritik_mbg": "",
+  "shalat_rumah": "Tidak",
+  "belajar_rumah": "Ya",
+  "mengaji_rumah": "Ya",
+  "btq_membantu": "Ya",
+  "btq_membantu_ket": "",
+  "kritik_btq": "Maaf melenceng dari pembahasan, saran saja untuk anak\" Kelas 1 & 2 saat waktu shalat dhuha alangkah baiknya dilakukan didalam kelas. Agar anak lebih faham dalam pelafalan doa\" Shalatnya.",
+  "antusias": "Ya",
+  "cerita_bully": "Ya",
+  "cerita_bully_ket": "",
+  "tanggapan_guru": "Tidak",
+  "tanggapan_guru_ket": "Saya kecewa dengan sikap [nama guru]. \nJapri ya pak kalo mau tau hehe",
+  "kritik_aman": "",
+  "kritik_kantin": "",
+  "kritik_shalat": "",
+  "kritik_outing": ""
+ }
+];
+
+const YN = [
+  { k: "mbg_meringankan", label: "MBG membantu meringankan biaya makan siang" },
+  { k: "mbg_lanjut", label: "Setuju MBG dilanjutkan" },
+  { k: "shalat_rumah", label: "Shalat 5 waktu di rumah" },
+  { k: "belajar_rumah", label: "Belajar di rumah setiap hari" },
+  { k: "mengaji_rumah", label: "Mengaji setiap hari" },
+  { k: "btq_membantu", label: "BTQ membantu belajar Al-Qur'an" },
+  { k: "antusias", label: "Anak antusias belajar di sekolah" },
+  { k: "tanggapan_guru", label: "Tanggapan guru & kepala sekolah baik" },
+  { k: "cerita_bully", label: "Anak pernah cerita perundungan", risk: true },
+];
+
+const TOPICS = [
+  { k: "kritik_mbg", label: "MBG" },
+  { k: "mbg_meringankan_ket", label: "MBG" },
+  { k: "mbg_lanjut_ket", label: "MBG" },
+  { k: "kritik_btq", label: "BTQ" },
+  { k: "btq_membantu_ket", label: "BTQ" },
+  { k: "kritik_aman", label: "Sekolah aman" },
+  { k: "cerita_bully_ket", label: "Sekolah aman", sensitive: true },
+  { k: "kritik_kantin", label: "Kantin/jajan" },
+  { k: "kritik_shalat", label: "Pembiasaan shalat" },
+  { k: "kritik_outing", label: "Moving/outing class" },
+  { k: "tanggapan_guru_ket", label: "Guru & kepala sekolah" },
+];
+
+const THEMES = [
+  { name: "Makanan & menu", re: /menu|makan|lauk|porsi|nasi|micin|hangat|prasmanan|ikan|udang|telur|buah|jajan|ciki|kantin/i },
+  { name: "Hafalan & BTQ", re: /hafal|surah|btq|huruf arab|doa|dhuha|mengaji|qur/i },
+  { name: "Waktu & jadwal", re: /waktu|jam|ditambah|ditambahi|diperbanyak/i },
+  { name: "Pengawasan & sikap", re: /awas|ejek|fisik|perundung|bully|guyon|perhatikan|diawasi/i },
+  { name: "Guru & pelayanan", re: /guru|kepala sekolah|pendekatan|peduli|merespon|bu |pak /i },
+  { name: "Kegiatan positif", re: /bagus|baik|setuju|lanjut|membantu|alhamdulillah|sangat|pertahankan|di pertahankan/i },
+];
+
+// ===== DATA =====
+let DATA = SNAPSHOT;
+let sourceLabel = "cadangan";
+let activeTopic = "Semua";
+let lastUpdate = null;
+
+async function loadData() {
+  try {
+    const res = await fetch(DATA_URL + "?key=" + encodeURIComponent(DATA_KEY), { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const json = await res.json();
+    if (!Array.isArray(json)) throw new Error("kunci salah");
+    DATA = json.map((r, i) => ({ ...r, no: i + 1, kelas: r["Kelas"] || "", waktu: r["Waktu"] || "" }));
+    sourceLabel = "langsung dari Google Sheet";
+    setStatus(true);
+  } catch (e) {
+    DATA = SNAPSHOT;
+    sourceLabel = "cadangan (" + e.message + ")";
+    setStatus(false);
+  }
+  lastUpdate = new Date();
+  render();
+}
+
+function setStatus(ok) {
+  document.getElementById("dot").classList.toggle("off", !ok);
+  document.getElementById("status").textContent = ok ? "Live · " + sourceLabel : "Mode " + sourceLabel;
+  document.getElementById("updated").textContent = new Date().toLocaleTimeString("id-ID");
+}
+
+// ===== HITUNG =====
+const yes = (k) => DATA.filter(d => d[k] === "Ya").length;
+const answered = (k) => DATA.filter(d => d[k] === "Ya" || d[k] === "Tidak").length;
+const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+const share = (k) => pct(yes(k), answered(k));
+
+function kelasCounts() {
+  const m = {};
+  DATA.forEach(d => { const k = d.kelas || "Tidak diisi"; m[k] = (m[k] || 0) + 1; });
+  return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], "id", { numeric: true }));
+}
+
+function allComments() {
+  const out = [];
+  DATA.forEach(d => {
+    TOPICS.forEach(t => {
+      const txt = (d[t.k] || "").trim();
+      if (!txt) return;
+      const tags = THEMES.filter(th => th.re.test(txt)).map(th => th.name);
+      out.push({ topic: t.label, text: txt, sensitive: !!t.sensitive, kelas: d.kelas, tags, no: d.no, field: t.k });
+    });
+  });
+  return out;
+}
+
+function themeCounts(list) {
+  const m = {}; THEMES.forEach(t => m[t.name] = 0);
+  list.forEach(c => c.tags.forEach(t => m[t]++));
+  return m;
+}
+
+// ===== TAMPILAN =====
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let charts = {};
+
+function render() {
+  const n = DATA.length;
+  const bully = share("cerita_bully");
+  const guru = share("tanggapan_guru");
+  const mbgL = share("mbg_lanjut");
+  const btq = share("btq_membantu");
+
+  document.getElementById("kpis").innerHTML = `
+    <div class="card kpi"><div class="v">${n}</div><div class="l">Total responden</div></div>
+    <div class="card kpi ${mbgL >= 60 ? "good" : "warn"}"><div class="v">${mbgL}%</div><div class="l">Setuju MBG dilanjutkan</div></div>
+    <div class="card kpi ${btq >= 60 ? "good" : "warn"}"><div class="v">${btq}%</div><div class="l">BTQ dinilai membantu</div></div>
+    <div class="card kpi ${guru >= 60 ? "good" : "warn"}"><div class="v">${guru}%</div><div class="l">Tanggapan guru/kepsek baik</div></div>
+    <div class="card kpi ${bully >= 30 ? "bad" : "good"}"><div class="v">${bully}%</div><div class="l">Pernah cerita perundungan</div></div>`;
+
+  // Alert otomatis
+  const alerts = [];
+  YN.forEach(q => {
+    const s = share(q.k);
+    if (q.risk && s >= 30) alerts.push({ cls: "bad", txt: `<b>Prioritas:</b> ${s}% anak pernah bercerita tentang perundungan (${yes(q.k)} dari ${answered(q.k)} responden). Tindak lanjut disarankan.` });
+    else if (!q.risk && s < 60 && answered(q.k) > 0) alerts.push({ cls: "warn", txt: `<b>Perlu perhatian:</b> "${q.label}" hanya ${s}% "Ya".` });
+  });
+  const ada = DATA.filter(d => d.cerita_bully === "Ya").length;
+  if (ada) alerts.push({ cls: "bad", txt: `${ada} dari ${n} responden menyebut anak pernah bercerita perundungan. Lihat kolom "Sekolah aman" pada saran.` });
+  const tc = themeCounts(allComments());
+  const topTheme = Object.entries(tc).filter(([k]) => k !== "Kegiatan positif").sort((a, b) => b[1] - a[1])[0];
+  if (topTheme && topTheme[1] > 0) alerts.push({ cls: "warn", txt: `Tema saran paling sering: <b>${esc(topTheme[0])}</b> (${topTheme[1]} komentar).` });
+  if (mbgL >= 60) alerts.push({ cls: "good", txt: `Mayoritas wali murid (${mbgL}%) setuju MBG dilanjutkan.` });
+  if (!alerts.length) alerts.push({ cls: "good", txt: "Belum ada hal yang perlu perhatian khusus." });
+  document.getElementById("alerts").innerHTML = alerts.map(a => `<div class="alert ${a.cls}">${a.txt}</div>`).join("");
+  document.getElementById("sampleNote").textContent = n < 30 ? `Catatan: jumlah responden masih ${n}, sehingga persentase sangat sensitif terhadap satu jawaban.` : "";
+
+  if (typeof Chart !== "undefined") drawCharts(tc);
+  renderTabs();
+  renderComments();
+}
+
+function drawCharts(tc) {
+  const mk = (id, cfg) => { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); };
+  const grid = getComputedStyle(document.body).color;
+  Chart.defaults.color = grid;
+  Chart.defaults.font.family = "Arial";
+
+  mk("cYN", {
+    type: "bar",
+    data: {
+      labels: YN.map(q => q.label),
+      datasets: [{ label: "Ya (%)", data: YN.map(q => share(q.k)),
+        backgroundColor: YN.map(q => q.risk ? "#c62828" : "#1F4E79") }],
+    },
+    options: { indexAxis: "y", maintainAspectRatio: false, scales: { x: { min: 0, max: 100 } }, plugins: { legend: { display: false } } },
+  });
+  const kc = kelasCounts();
+  mk("cKelas", {
+    type: "doughnut",
+    data: { labels: kc.map(x => x[0]), datasets: [{ data: kc.map(x => x[1]), backgroundColor: ["#1F4E79","#2e7d32","#e08a00","#8e44ad","#c62828","#00838f","#6d4c41"] }] },
+    options: { maintainAspectRatio: false },
+  });
+  const entries = Object.entries(tc);
+  mk("cTema", {
+    type: "bar",
+    data: { labels: entries.map(e => e[0]), datasets: [{ label: "Jumlah komentar", data: entries.map(e => e[1]), backgroundColor: "#1F4E79" }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } } },
+  });
+}
+
+function renderTabs() {
+  const topics = ["Semua", ...new Set(TOPICS.map(t => t.label))];
+  const counts = {};
+  allComments().forEach(c => counts[c.topic] = (counts[c.topic] || 0) + 1);
+  document.getElementById("tabs").innerHTML = topics.map(t => {
+    const c = t === "Semua" ? allComments().length : (counts[t] || 0);
+    return `<button class="tab ${t === activeTopic ? "on" : ""}" data-t="${esc(t)}">${esc(t)} (${c})</button>`;
+  }).join("");
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { activeTopic = b.dataset.t; renderTabs(); renderComments(); });
+}
+
+function renderComments() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = allComments().filter(c => (activeTopic === "Semua" || c.topic === activeTopic) &&
+    (!q || c.text.toLowerCase().includes(q) || c.topic.toLowerCase().includes(q)));
+  const box = document.getElementById("comments");
+  if (!list.length) { box.innerHTML = `<p class="empty">Tidak ada komentar yang cocok.</p>`; return; }
+  box.innerHTML = list.map(c => `
+    <div class="comment">
+      <div class="meta">${esc(c.topic)} · ${esc(c.kelas || "kelas tidak diisi")}${c.sensitive ? ' · <span class="sens">sensitif, baca dengan hati-hati</span>' : ""}</div>
+      <div>${esc(c.text)}</div>
+      <div class="tags">${c.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+    </div>`).join("");
+}
+
+document.getElementById("q").addEventListener("input", renderComments);
+
+// ===== AUTO REFRESH =====
+let left = REFRESH_SEC;
+setInterval(() => {
+  left--;
+  document.getElementById("countdown").textContent = left;
+  if (left <= 0) { left = REFRESH_SEC; loadData(); }
+}, 1000);
+
+render();
+loadData();
+</script>
+</body>
+</html>
